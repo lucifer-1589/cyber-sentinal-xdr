@@ -631,7 +631,7 @@ export default function NetworkMonitor() {
           duration: 6000,
           position: "bottom-right",
           style: {
-            background: "#0d1629",
+            background: "var(--bg-sidebar)",
             color: "#00ff88",
             border: "1px solid rgba(0,255,136,0.45)",
             borderRadius: 10,
@@ -649,7 +649,7 @@ export default function NetworkMonitor() {
           duration: 8000,
           position: "bottom-right",
           style: {
-            background: "#0d1629",
+            background: "var(--bg-sidebar)",
             color: "#ff3366",
             border: "1px solid rgba(255,51,102,0.45)",
             borderRadius: 10,
@@ -670,9 +670,9 @@ export default function NetworkMonitor() {
         duration: 4000,
         position: "bottom-right",
         style: {
-          background: "#1e293b",
-          color: "#00d4ff",
-          border: "1px solid rgba(0,212,255,0.35)",
+          background: "var(--bg-card)",
+          color: "var(--accent-cyan)",
+          border: "1px solid rgba(47,224,224,0.35)",
           borderRadius: 10,
           fontFamily: "'Fira Code', monospace",
           fontSize: 12,
@@ -785,7 +785,7 @@ export default function NetworkMonitor() {
             toast(`Incident report auto-downloaded: ${incidentId}`, {
               duration: 6000,
               position: "bottom-right",
-              style: { background: "#0f172a", color: "#94a3b8", border: "1px solid #334155" },
+              style: { background: "var(--bg-secondary)", color: "var(--text-secondary)", border: "1px solid var(--border-color)" },
             });
           })
           .catch(() => {
@@ -1031,7 +1031,7 @@ export default function NetworkMonitor() {
               alignItems: "center",
               gap: 7,
               fontSize: 12,
-              color: "#64748b",
+              color: isMonitoring ? "var(--text-muted)" : "var(--accent-amber)",
             }}
           >
             <span
@@ -1084,8 +1084,8 @@ export default function NetworkMonitor() {
               padding: "7px 20px",
               borderRadius: 8,
               border: "none",
-              background: isMonitoring || loading ? "#1e293b" : "linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)",
-              color: isMonitoring || loading ? "#334155" : "#fff",
+              background: isMonitoring || loading ? "var(--bg-surface)" : "linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)",
+              color: isMonitoring || loading ? "var(--text-muted)" : "#fff",
               fontWeight: 700,
               fontSize: 12,
               cursor: isMonitoring || loading ? "not-allowed" : "pointer",
@@ -1102,8 +1102,8 @@ export default function NetworkMonitor() {
               padding: "7px 20px",
               borderRadius: 8,
               border: "none",
-              background: !isMonitoring || loading ? "#1e293b" : "linear-gradient(135deg, #ef4444 0%, #b91c1c 100%)",
-              color: !isMonitoring || loading ? "#334155" : "#fff",
+              background: !isMonitoring || loading ? "var(--bg-surface)" : "linear-gradient(135deg, #ef4444 0%, #b91c1c 100%)",
+              color: !isMonitoring || loading ? "var(--text-muted)" : "#fff",
               fontWeight: 700,
               fontSize: 12,
               cursor: !isMonitoring || loading ? "not-allowed" : "pointer",
@@ -1128,10 +1128,10 @@ export default function NetworkMonitor() {
                 style={{ padding: 24, height: "100%" }}
               >
                 <div style={{ marginBottom: 16 }}>
-                  <h2 style={{ margin: 0, fontSize: 20, fontWeight: 800, color: "#f1f5f9", letterSpacing: -0.5 }}>
+                  <h2 style={{ margin: 0, fontSize: 20, fontWeight: 800, color: "var(--text-heading)", letterSpacing: -0.5 }}>
                     Audit Log
                   </h2>
-                  <p style={{ margin: "4px 0 0", color: "#475569", fontSize: 13 }}>
+                  <p style={{ margin: "4px 0 0", color: "var(--text-secondary)", fontSize: 13 }}>
                     Real-time authentication and authorization event stream
                   </p>
                 </div>
@@ -1142,8 +1142,8 @@ export default function NetworkMonitor() {
                   <div
                     style={{
                       padding: "32px 24px",
-                      background: "linear-gradient(135deg, #1e293b, #162032)",
-                      borderLeft: "4px solid #ef4444",
+                      background: "var(--bg-card)",
+                      borderLeft: "4px solid var(--accent-red)",
                       borderRadius: 12,
                       textAlign: "center",
                       maxWidth: 480,
@@ -1151,10 +1151,10 @@ export default function NetworkMonitor() {
                     }}
                   >
                     <span style={{ fontSize: 32, display: "block", marginBottom: 12 }}>🔒</span>
-                    <div style={{ color: "#ef4444", fontWeight: 800, fontSize: 14, letterSpacing: 1, marginBottom: 8 }}>
+                    <div style={{ color: "var(--accent-red)", fontWeight: 800, fontSize: 14, letterSpacing: 1, marginBottom: 8 }}>
                       ACCESS RESTRICTED
                     </div>
-                    <div style={{ color: "#475569", fontSize: 13 }}>
+                    <div style={{ color: "var(--text-secondary)", fontSize: 13 }}>
                       Audit logs are available to admin role only.
                     </div>
                   </div>
@@ -1304,7 +1304,7 @@ export default function NetworkMonitor() {
       {/* Global styles */}
       <style>{`
         * { box-sizing: border-box; }
-        body { margin: 0; background: #0a1120; }
+        body { margin: 0; background: var(--bg-primary, #070A0F); }
         .App { text-align: left !important; }
 
         @keyframes xdr-pulse {
@@ -1331,11 +1331,6 @@ export default function NetworkMonitor() {
           0%, 100% { opacity: 1; }
           50%       { opacity: 0.55; }
         }
-
-        ::-webkit-scrollbar { width: 6px; height: 6px; }
-        ::-webkit-scrollbar-track { background: #0a1120; }
-        ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 3px; }
-        ::-webkit-scrollbar-thumb:hover { background: #334155; }
 
         button:hover:not(:disabled) {
           filter: brightness(1.12);

@@ -44,7 +44,7 @@ function StatCard({ label, value, sub, accent, glow, icon }: StatCardProps) {
       )}
       <div
         style={{
-          color: "#16a34a",
+          color: "var(--text-muted)",
           fontSize: 10,
           fontWeight: 700,
           textTransform: "uppercase",

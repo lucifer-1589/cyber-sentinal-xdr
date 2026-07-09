@@ -1,5 +1,6 @@
 import React, { useMemo, useState, useEffect } from "react";
 import ReactECharts from "echarts-for-react";
+import { useThemeContext } from "../../context/ThemeContext";
 import StatCard from "../shared/StatCard";
 import SeverityBadge from "../shared/SeverityBadge";
 import LiveIndicator from "../shared/LiveIndicator";
@@ -67,13 +68,14 @@ export default function OverviewView({
   userRole,
   socket,
 }: OverviewViewProps) {
+  const { colors } = useThemeContext();
   const attackRate = stats.total > 0 ? (stats.attacks / stats.total) * 100 : 0;
 
   // Fix C2 — use live fusionScore; fall back to 0 only for colour computation
   const globalThreatScore = fusionScore ?? 0;
 
   const threatColor = !hasFusionData
-    ? "#475569"
+    ? "var(--text-secondary)"
     : globalThreatScore >= 75
     ? "#dc2626"
     : globalThreatScore >= 50
@@ -91,7 +93,7 @@ export default function OverviewView({
         [1,    "#dc2626"],
       ]
     : [
-        [1, "#1e293b"],
+        [1, colors.bgCard],
       ];
 
   const gaugeOption = {
@@ -137,27 +139,27 @@ export default function OverviewView({
     backgroundColor: "transparent",
     tooltip: {
       trigger: "axis",
-      backgroundColor: "#1e293b",
-      borderColor: "#334155",
-      textStyle: { color: "#f1f5f9", fontSize: 12 },
+      backgroundColor: colors.bgCard,
+      borderColor: colors.borderColor,
+      textStyle: { color: colors.textPrimary, fontSize: 12 },
     },
     legend: {
       data: ["Normal", "Attack"],
-      textStyle: { color: "#64748b", fontSize: 11 },
+      textStyle: { color: colors.textMuted, fontSize: 11 },
       top: 0,
     },
     grid: { left: 36, right: 12, top: 30, bottom: 30 },
     xAxis: {
       type: "category",
       data: timelineData.map((d) => d.time),
-      axisLabel: { color: "#475569", fontSize: 9, rotate: 30 },
-      axisLine: { lineStyle: { color: "#1e293b" } },
+      axisLabel: { color: colors.textSecondary, fontSize: 9, rotate: 30 },
+      axisLine: { lineStyle: { color: colors.borderColor } },
     },
     yAxis: {
       type: "value",
       minInterval: 1,
-      axisLabel: { color: "#475569", fontSize: 10 },
-      splitLine: { lineStyle: { color: "#1e293b" } },
+      axisLabel: { color: colors.textSecondary, fontSize: 10 },
+      splitLine: { lineStyle: { color: colors.borderColor } },
     },
     series: [
       {
@@ -187,15 +189,15 @@ export default function OverviewView({
     backgroundColor: "transparent",
     tooltip: {
       trigger: "item",
-      backgroundColor: "#1e293b",
-      borderColor: "#334155",
-      textStyle: { color: "#f1f5f9", fontSize: 12 },
+      backgroundColor: colors.bgCard,
+      borderColor: colors.borderColor,
+      textStyle: { color: colors.textPrimary, fontSize: 12 },
     },
     legend: {
       orient: "vertical" as const,
       right: 0,
       top: "center",
-      textStyle: { color: "#64748b", fontSize: 10 },
+      textStyle: { color: colors.textMuted, fontSize: 10 },
     },
     series: [
       {
@@ -209,9 +211,9 @@ export default function OverviewView({
                 value,
                 itemStyle: { color: ATTACK_COLOURS[name] ?? "#6b7280" },
               }))
-            : [{ name: "No Data", value: 1, itemStyle: { color: "#1e293b" } }],
+            : [{ name: "No Data", value: 1, itemStyle: { color: colors.bgCard } }],
         label: { show: false },
-        itemStyle: { borderRadius: 4, borderWidth: 2, borderColor: "#0a1120" },
+        itemStyle: { borderRadius: 4, borderWidth: 2, borderColor: colors.bgPrimary },
       },
     ],
   };
@@ -393,10 +395,10 @@ export default function OverviewView({
       {/* Page header */}
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         <div>
-          <h2 style={{ margin: 0, fontSize: 20, fontWeight: 800, color: "#f1f5f9", letterSpacing: -0.5 }}>
+          <h2 style={{ margin: 0, fontSize: 20, fontWeight: 800, color: "var(--text-heading)", letterSpacing: -0.5 }}>
             Security Overview
           </h2>
-          <p style={{ margin: "4px 0 0", color: "#475569", fontSize: 13 }}>
+          <p style={{ margin: "4px 0 0", color: "var(--text-secondary)", fontSize: 13 }}>
             Real-time threat intelligence dashboard
           </p>
         </div>
@@ -476,22 +478,22 @@ export default function OverviewView({
             gap: 4,
           }}
         >
-          <div style={{ fontSize: 10, fontWeight: 700, color: "#475569", letterSpacing: 1.5, textTransform: "uppercase", marginBottom: 6 }}>
+          <div style={{ fontSize: 10, fontWeight: 700, color: "var(--text-muted)", letterSpacing: 1.5, textTransform: "uppercase", marginBottom: 6 }}>
             Malware Summary
           </div>
           <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
             {/* Malware Scanned */}
             <div style={{ flex: 1, minWidth: 110 }}>
-              <div style={{ color: "#16a34a", fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1 }}>
+              <div style={{ color: "var(--accent-green)", fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1 }}>
                 Malware Scanned
               </div>
-              <div style={{ color: "#f1f5f9", fontSize: 24, fontWeight: 800, marginTop: 2 }}>
+              <div style={{ color: "var(--text-primary)", fontSize: 24, fontWeight: 800, marginTop: 2 }}>
                 {malwareSummary?.total_scanned ?? 0}
               </div>
             </div>
             {/* Threats Detected */}
             <div style={{ flex: 1, minWidth: 110 }}>
-              <div style={{ color: "#16a34a", fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1 }}>
+              <div style={{ color: "var(--accent-green)", fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1 }}>
                 Threats Detected
               </div>
               <div
@@ -499,7 +501,7 @@ export default function OverviewView({
                   fontSize: 24,
                   fontWeight: 800,
                   marginTop: 2,
-                  color: (malwareSummary?.malware_count ?? 0) > 0 ? "#ef4444" : "#f1f5f9",
+                  color: (malwareSummary?.malware_count ?? 0) > 0 ? "#ef4444" : "var(--text-primary)",
                 }}
               >
                 {malwareSummary?.malware_count ?? 0}
@@ -507,7 +509,7 @@ export default function OverviewView({
             </div>
             {/* Detection Rate */}
             <div style={{ flex: 1, minWidth: 110 }}>
-              <div style={{ color: "#16a34a", fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1 }}>
+              <div style={{ color: "var(--accent-green)", fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1 }}>
                 Detection Rate
               </div>
               {(() => {
@@ -520,7 +522,7 @@ export default function OverviewView({
                       fontSize: 24,
                       fontWeight: 800,
                       marginTop: 2,
-                      color: rate > 5 ? "#d97706" : "#f1f5f9",
+                      color: rate > 5 ? "#d97706" : "var(--text-primary)",
                     }}
                   >
                     {total > 0 ? `${rate.toFixed(1)}%` : "—"}
@@ -530,10 +532,10 @@ export default function OverviewView({
             </div>
             {/* Last Scan */}
             <div style={{ flex: 1, minWidth: 130 }}>
-              <div style={{ color: "#16a34a", fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1 }}>
+              <div style={{ color: "var(--accent-green)", fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1 }}>
                 Last Scan
               </div>
-              <div style={{ color: "#94a3b8", fontSize: 13, fontWeight: 600, marginTop: 6, fontFamily: "monospace" }}>
+              <div style={{ color: "var(--text-secondary)", fontSize: 13, fontWeight: 600, marginTop: 6, fontFamily: "monospace" }}>
                 {malwareSummary?.last_scan_ts
                   ? fmtTime(malwareSummary.last_scan_ts)
                   : "Never"}
@@ -547,7 +549,7 @@ export default function OverviewView({
       <div style={{ display: "grid", gridTemplateColumns: "220px 1fr 260px", gap: 16 }}>
         {/* Threat Gauge */}
         <div style={{ ...panel, display: "flex", flexDirection: "column", alignItems: "center" }}>
-          <div style={{ fontSize: 10, fontWeight: 700, color: "#475569", letterSpacing: 1.5, textTransform: "uppercase", marginBottom: 4 }}>
+          <div style={{ fontSize: 10, fontWeight: 700, color: "var(--text-secondary)", letterSpacing: 1.5, textTransform: "uppercase", marginBottom: 4 }}>
             Global Threat Score
           </div>
           {/* Fix L2 — grey opacity until first fusion_alert arrives */}
@@ -563,7 +565,7 @@ export default function OverviewView({
                 justifyContent: "center",
                 pointerEvents: "none",
               }}>
-                <span style={{ fontSize: 11, color: "#475569", fontStyle: "italic" }}>
+                <span style={{ fontSize: 11, color: "var(--text-muted)", fontStyle: "italic" }}>
                   Awaiting telemetry…
                 </span>
               </div>
@@ -602,7 +604,7 @@ export default function OverviewView({
 
         {/* Timeline */}
         <div style={panel}>
-          <div style={{ fontSize: 11, fontWeight: 700, color: "#475569", letterSpacing: 1, textTransform: "uppercase", marginBottom: 10 }}>
+          <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-muted)", letterSpacing: 1, textTransform: "uppercase", marginBottom: 10 }}>
             Threat Timeline
           </div>
           <ReactECharts option={timelineOption} style={{ height: 150 }} />
@@ -610,7 +612,7 @@ export default function OverviewView({
 
         {/* Attack donut */}
         <div style={panel}>
-          <div style={{ fontSize: 11, fontWeight: 700, color: "#475569", letterSpacing: 1, textTransform: "uppercase", marginBottom: 10 }}>
+          <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-muted)", letterSpacing: 1, textTransform: "uppercase", marginBottom: 10 }}>
             Attack Distribution
           </div>
           <ReactECharts option={donutOption} style={{ height: 150 }} />
@@ -618,10 +620,10 @@ export default function OverviewView({
       </div>
 
       {/* Recent alerts + activity log row */}
-      <div style={{ display: "grid", gridTemplateColumns: userRole === "admin" ? "1fr 260px" : "1fr", gap: 16 }}>
+      <div style={{ display: "grid", gridTemplateColumns: userRole === "admin" ? "1fr 400px" : "1fr", gap: 16 }}>
         {/* Recent alerts */}
         <div style={panel}>
-          <div style={{ fontSize: 11, fontWeight: 700, color: "#475569", letterSpacing: 1, textTransform: "uppercase", marginBottom: 14 }}>
+          <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-muted)", letterSpacing: 1, textTransform: "uppercase", marginBottom: 14 }}>
             Recent Alerts
           </div>
           {recentAlerts.length === 0 && !isMonitoring ? (
@@ -631,7 +633,7 @@ export default function OverviewView({
               ))}
             </div>
           ) : recentAlerts.length === 0 ? (
-            <div style={{ color: "#334155", fontSize: 13, textAlign: "center", padding: "24px 0" }}>
+            <div style={{ color: "var(--text-muted)", fontSize: 13, textAlign: "center", padding: "24px 0" }}>
               No alerts — system is monitoring
             </div>
           ) : (
@@ -644,9 +646,9 @@ export default function OverviewView({
                     alignItems: "center",
                     gap: 10,
                     padding: "8px 12px",
-                    background: "#0f172a",
+                    background: "var(--bg-secondary)",
                     borderRadius: 8,
-                    border: `1px solid ${SEVERITY_COLOUR[alert.severity] ?? "#1e293b"}22`,
+                    border: `1px solid ${SEVERITY_COLOUR[alert.severity] ?? "var(--border-color)"}22`,
                   }}
                 >
                   <SeverityBadge severity={alert.severity} size="sm" />
@@ -674,10 +676,10 @@ export default function OverviewView({
                       </span>
                     );
                   })()}
-                  <span style={{ flex: 1, fontSize: 12, color: "#94a3b8", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  <span style={{ flex: 1, fontSize: 12, color: "var(--text-secondary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                     {alert.description}
                   </span>
-                  <span style={{ color: "#334155", fontSize: 11, flexShrink: 0 }}>{alert.time}</span>
+                  <span style={{ color: "var(--text-muted)", fontSize: 11, flexShrink: 0 }}>{alert.time}</span>
                 </div>
               ))}
             </div>
@@ -701,15 +703,15 @@ export default function OverviewView({
                   flexShrink: 0,
                 }}
               />
-              <span style={{ fontSize: 11, fontWeight: 700, color: "#475569", letterSpacing: 1, textTransform: "uppercase" }}>
+              <span style={{ fontSize: 11, fontWeight: 700, color: "var(--text-muted)", letterSpacing: 1, textTransform: "uppercase"}}>
                 Activity Log
               </span>
             </div>
 
             {/* Scrollable entry list */}
-            <div style={{ maxHeight: 280, overflowY: "auto", display: "flex", flexDirection: "column", gap: 5 }}>
+            <div style={{ maxHeight: 360, overflowY: "auto", display: "flex", flexDirection: "column", gap: 5 }}>
               {activityLog.length === 0 ? (
-                <div style={{ color: "#334155", fontSize: 12, textAlign: "center", padding: "20px 0" }}>
+                <div style={{ color: "var(--text-muted)", fontSize: 12, textAlign: "center", padding: "20px 0" }}>
                   No activity yet
                 </div>
               ) : (
@@ -727,9 +729,9 @@ export default function OverviewView({
                         alignItems: "flex-start",
                         gap: 8,
                         padding: "6px 8px",
-                        background: "#0f172a",
+                        background: "var(--bg-secondary)",
                         borderRadius: 7,
-                        border: "1px solid #1e293b",
+                        border: "1px solid var(--border-color)",
                       }}
                     >
                       {/* Action badge */}
@@ -754,7 +756,7 @@ export default function OverviewView({
                         <div
                           style={{
                             fontSize: 11,
-                            color: "#94a3b8",
+                            color: "var(--text-secondary)",
                             overflow: "hidden",
                             textOverflow: "ellipsis",
                             whiteSpace: "nowrap",
@@ -763,19 +765,19 @@ export default function OverviewView({
                           {actor}
                         </div>
                         {entry.ip && (
-                          <div style={{ fontSize: 10, color: "#475569", fontFamily: "monospace" }}>
+                          <div style={{ fontSize: 10, color: "var(--text-muted)", fontFamily: "monospace" }}>
                             {entry.ip}
                           </div>
                         )}
                         {entry.detail && (
-                          <div style={{ fontSize: 11, color: "#475569", marginTop: 2, paddingLeft: 4, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                          <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 2, paddingLeft: 4, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                             {entry.detail}
                           </div>
                         )}
                       </div>
 
                       {/* Timestamp */}
-                      <span style={{ fontSize: 10, color: "#334155", flexShrink: 0, paddingTop: 1 }}>
+                      <span style={{ fontSize: 10, color: "var(--text-muted)", flexShrink: 0, paddingTop: 1 }}>
                         {timeStr}
                       </span>
                     </div>

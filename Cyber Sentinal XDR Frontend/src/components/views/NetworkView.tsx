@@ -2,7 +2,9 @@ import React, { useState, useMemo, useCallback } from "react";
 import ReactECharts from "echarts-for-react";
 import SeverityBadge from "../shared/SeverityBadge";
 import LiveIndicator from "../shared/LiveIndicator";
+import DualOrbitLoader from "../shared/DualOrbitLoader";
 import { FlowResult, Stats, ATTACK_COLOURS, SEVERITY_COLOUR, fmtBytes, fmtTime } from "../shared/types";
+import { useThemeContext } from "../../context/ThemeContext";
 
 type TimeRange = "1h" | "6h" | "24h" | "all";
 
@@ -28,10 +30,10 @@ function Pill({
       style={{
         padding: "4px 11px",
         borderRadius: 20,
-        border: active ? `1px solid ${accent}` : "1px solid #1e293b",
+        border: active ? `1px solid ${accent}` : "1px solid var(--border-color)",
         cursor: "pointer",
-        background: active ? `${accent}1a` : "#0f172a",
-        color: active ? accent : "#475569",
+        background: active ? `${accent}1a` : "var(--bg-secondary)",
+        color: active ? accent : "var(--text-muted)",
         fontWeight: active ? 700 : 400,
         fontSize: 11,
         transition: "all 0.15s",
@@ -57,9 +59,9 @@ function Top3Tooltip({ top3 }: { top3: Top3[] }) {
         onMouseEnter={() => setOpen(true)}
         onMouseLeave={() => setOpen(false)}
         style={{
-          background: "#334155",
+          background: "var(--text-muted)",
           border: "none",
-          color: "#94a3b8",
+          color: "var(--text-secondary)",
           borderRadius: 4,
           padding: "2px 8px",
           fontSize: 10,
@@ -75,8 +77,8 @@ function Top3Tooltip({ top3 }: { top3: Top3[] }) {
             bottom: "110%",
             left: 0,
             zIndex: 200,
-            background: "#0f172a",
-            border: "1px solid #334155",
+            background: "var(--bg-secondary)",
+            border: "1px solid var(--border-color)",
             borderRadius: 8,
             padding: 10,
             minWidth: 180,
@@ -88,8 +90,8 @@ function Top3Tooltip({ top3 }: { top3: Top3[] }) {
               key={`${t.type}-${i}`}
               style={{ display: "flex", justifyContent: "space-between", gap: 12, marginBottom: 6 }}
             >
-              <span style={{ color: ATTACK_COLOURS[t.type] ?? "#e2e8f0", fontSize: 12 }}>{t.type}</span>
-              <span style={{ color: "#64748b", fontSize: 12 }}>{(t.confidence ?? 0).toFixed(1)}%</span>
+              <span style={{ color: ATTACK_COLOURS[t.type] ?? "var(--text-primary)", fontSize: 12 }}>{t.type}</span>
+              <span style={{ color: "var(--text-muted)", fontSize: 12 }}>{(t.confidence ?? 0).toFixed(1)}%</span>
             </div>
           ))}
         </div>
@@ -124,6 +126,7 @@ export default function NetworkView({
   suricataEveExists,
   suricataEveBytes,
 }: NetworkViewProps) {
+  const { colors } = useThemeContext();
   const [activeFilter, setActiveFilter] = useState("ALL");
 
   // Extended filter state
@@ -171,23 +174,23 @@ export default function NetworkView({
     backgroundColor: "transparent",
     tooltip: {
       trigger: "axis",
-      backgroundColor: "#1e293b",
-      borderColor: "#334155",
-      textStyle: { color: "#f1f5f9", fontSize: 12 },
+      backgroundColor: colors.bgCard,
+      borderColor: colors.borderColor,
+      textStyle: { color: "var(--text-primary)", fontSize: 12 },
     },
-    legend: { data: ["Normal", "Attack"], textStyle: { color: "#64748b", fontSize: 11 }, top: 0 },
+    legend: { data: ["Normal", "Attack"], textStyle: { color: "var(--text-muted)", fontSize: 11 }, top: 0 },
     grid: { left: 36, right: 12, top: 28, bottom: 28 },
     xAxis: {
       type: "category",
       data: timelineData.map((d) => d.time),
-      axisLabel: { color: "#475569", fontSize: 9, rotate: 30 },
-      axisLine: { lineStyle: { color: "#1e293b" } },
+      axisLabel: { color: "var(--text-secondary)", fontSize: 9, rotate: 30 },
+      axisLine: { lineStyle: { color: colors.borderColor } },
     },
     yAxis: {
       type: "value",
       minInterval: 1,
-      axisLabel: { color: "#475569", fontSize: 10 },
-      splitLine: { lineStyle: { color: "#1e293b" } },
+      axisLabel: { color: "var(--text-secondary)", fontSize: 10 },
+      splitLine: { lineStyle: { color: colors.borderColor } },
     },
     series: [
       {
@@ -211,9 +214,9 @@ export default function NetworkView({
     backgroundColor: "transparent",
     tooltip: {
       trigger: "item",
-      backgroundColor: "#1e293b",
-      borderColor: "#334155",
-      textStyle: { color: "#f1f5f9" },
+      backgroundColor: colors.bgCard,
+      borderColor: colors.borderColor,
+      textStyle: { color: "var(--text-primary)" },
     },
     series: [
       {
@@ -226,9 +229,9 @@ export default function NetworkView({
                 value,
                 itemStyle: { color: SEVERITY_COLOUR[name] ?? "#6b7280" },
               }))
-            : [{ name: "None", value: 1, itemStyle: { color: "#1e293b" } }],
-        label: { color: "#64748b", fontSize: 10 },
-        itemStyle: { borderRadius: 4, borderWidth: 2, borderColor: "#0a1120" },
+            : [{ name: "None", value: 1, itemStyle: { color: colors.bgCard } }],
+        label: { color: "var(--text-muted)", fontSize: 10 },
+        itemStyle: { borderRadius: 4, borderWidth: 2, borderColor: "var(--bg-primary)" },
       },
     ],
   };
@@ -245,10 +248,10 @@ export default function NetworkView({
       {/* Header */}
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         <div>
-          <h2 style={{ margin: 0, fontSize: 20, fontWeight: 800, color: "#f1f5f9", letterSpacing: -0.5 }}>
+          <h2 style={{ margin: 0, fontSize: 20, fontWeight: 800, color: "var(--text-primary)", letterSpacing: -0.5 }}>
             Network Detection
           </h2>
-          <p style={{ margin: "4px 0 0", color: "#475569", fontSize: 13 }}>
+          <p style={{ margin: "4px 0 0", color: "var(--text-secondary)", fontSize: 13 }}>
             Live flow analysis — 3-stage ML pipeline
           </p>
         </div>
@@ -283,7 +286,7 @@ export default function NetworkView({
             <div style={{ color: "#16a34a", fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1.5 }}>
               {label}
             </div>
-            <div style={{ color: "#f1f5f9", fontSize: 24, fontWeight: 800, marginTop: 2 }}>{value}</div>
+            <div style={{ color: "var(--text-primary)", fontSize: 24, fontWeight: 800, marginTop: 2 }}>{value}</div>
           </div>
         ))}
       </div>
@@ -291,13 +294,13 @@ export default function NetworkView({
       {/* Charts */}
       <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 14 }}>
         <div style={{ ...panel, padding: 16 }}>
-          <div style={{ fontSize: 11, fontWeight: 700, color: "#475569", letterSpacing: 1, textTransform: "uppercase", marginBottom: 10 }}>
+          <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-secondary)", letterSpacing: 1, textTransform: "uppercase", marginBottom: 10 }}>
             Flow Timeline
           </div>
           <ReactECharts option={timelineOption} style={{ height: 180 }} />
         </div>
         <div style={{ ...panel, padding: 16 }}>
-          <div style={{ fontSize: 11, fontWeight: 700, color: "#475569", letterSpacing: 1, textTransform: "uppercase", marginBottom: 10 }}>
+          <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-secondary)", letterSpacing: 1, textTransform: "uppercase", marginBottom: 10 }}>
             Severity Distribution
           </div>
           <ReactECharts option={severityOption} style={{ height: 180 }} />
@@ -307,7 +310,7 @@ export default function NetworkView({
       {/* Attack type chips */}
       {uniqueAttackTypes.length > 0 && (
         <div style={{ ...panel, padding: "14px 20px" }}>
-          <div style={{ fontSize: 11, fontWeight: 700, color: "#475569", letterSpacing: 1, textTransform: "uppercase", marginBottom: 12 }}>
+          <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-secondary)", letterSpacing: 1, textTransform: "uppercase", marginBottom: 12 }}>
             Detected Intrusion Types
           </div>
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
@@ -327,10 +330,10 @@ export default function NetworkView({
                 }}
                 onClick={() => setActiveFilter(type)}
               >
-                <span style={{ color: ATTACK_COLOURS[type] ?? "#e2e8f0", fontWeight: 700, fontSize: 13 }}>
+                <span style={{ color: ATTACK_COLOURS[type] ?? "var(--text-primary)", fontWeight: 700, fontSize: 13 }}>
                   {type}
                 </span>
-                <span style={{ color: "#475569", fontSize: 10 }}>
+                <span style={{ color: "var(--text-secondary)", fontSize: 10 }}>
                   {attackTypeData[type] ?? 0} flows
                 </span>
               </div>
@@ -361,7 +364,7 @@ export default function NetworkView({
                 left: 10,
                 top: "50%",
                 transform: "translateY(-50%)",
-                color: "#334155",
+                color: "var(--text-muted)",
                 fontSize: 12,
                 pointerEvents: "none",
               }}
@@ -377,9 +380,9 @@ export default function NetworkView({
                 width: "100%",
                 padding: "6px 10px 6px 30px",
                 borderRadius: 8,
-                border: "1px solid #334155",
-                background: "#0a1120",
-                color: "#e2e8f0",
+                border: "1px solid var(--border-color)",
+                background: "var(--bg-primary)",
+                color: "var(--text-primary)",
                 fontSize: 12,
                 outline: "none",
                 boxSizing: "border-box",
@@ -389,7 +392,7 @@ export default function NetworkView({
 
           {/* Severity pills */}
           <div style={{ display: "flex", gap: 4, alignItems: "center", flexWrap: "wrap" }}>
-            <span style={{ color: "#334155", fontSize: 10, fontWeight: 700, letterSpacing: 1, whiteSpace: "nowrap" }}>
+            <span style={{ color: "var(--text-muted)", fontSize: 10, fontWeight: 700, letterSpacing: 1, whiteSpace: "nowrap" }}>
               SEV:
             </span>
             {["ALL", "CRITICAL", "HIGH", "MEDIUM", "LOW"].map((s) => (
@@ -405,7 +408,7 @@ export default function NetworkView({
 
           {/* Time range */}
           <div style={{ display: "flex", gap: 4, alignItems: "center" }}>
-            <span style={{ color: "#334155", fontSize: 10, fontWeight: 700, letterSpacing: 1, whiteSpace: "nowrap" }}>
+            <span style={{ color: "var(--text-muted)", fontSize: 10, fontWeight: 700, letterSpacing: 1, whiteSpace: "nowrap" }}>
               TIME:
             </span>
             {(["1h", "6h", "24h", "all"] as TimeRange[]).map((r) => (
@@ -422,7 +425,7 @@ export default function NetworkView({
 
         {/* Row 2: Prediction / attack-type tabs + count */}
         <div style={{ display: "flex", gap: 4, flexWrap: "wrap", alignItems: "center" }}>
-          <span style={{ color: "#334155", fontSize: 10, fontWeight: 700, letterSpacing: 1, marginRight: 2 }}>TYPE:</span>
+          <span style={{ color: "var(--text-muted)", fontSize: 10, fontWeight: 700, letterSpacing: 1, marginRight: 2 }}>TYPE:</span>
           {["ALL", "ATTACK", "NORMAL", ...uniqueAttackTypes].map((f) => (
             <Pill
               key={f}
@@ -432,11 +435,11 @@ export default function NetworkView({
               onClick={() => setActiveFilter(f)}
             />
           ))}
-          <span style={{ marginLeft: "auto", color: "#334155", fontSize: 11, whiteSpace: "nowrap" }}>
+          <span style={{ marginLeft: "auto", color: "var(--text-muted)", fontSize: 11, whiteSpace: "nowrap" }}>
             Showing{" "}
-            <span style={{ color: "#94a3b8", fontWeight: 700 }}>{filteredFlows.length}</span>
+            <span style={{ color: "var(--text-secondary)", fontWeight: 700 }}>{filteredFlows.length}</span>
             {" of "}
-            <span style={{ color: "#94a3b8", fontWeight: 700 }}>{flows.length}</span>
+            <span style={{ color: "var(--text-secondary)", fontWeight: 700 }}>{flows.length}</span>
             {" flows"}
           </span>
           {(searchQuery || activeFilter !== "ALL" || severityFilter !== "ALL" || timeRange !== "all") && (
@@ -445,9 +448,9 @@ export default function NetworkView({
               style={{
                 padding: "3px 10px",
                 borderRadius: 8,
-                border: "1px solid #334155",
+                border: "1px solid var(--border-color)",
                 background: "transparent",
-                color: "#475569",
+                color: "var(--text-secondary)",
                 fontSize: 10,
                 cursor: "pointer",
                 fontWeight: 700,
@@ -470,7 +473,7 @@ export default function NetworkView({
             gap: 10,
           }}
         >
-          <span style={{ fontSize: 12, fontWeight: 700, color: "#64748b", letterSpacing: 0.5 }}>
+          <span style={{ fontSize: 12, fontWeight: 700, color: "var(--text-muted)", letterSpacing: 0.5 }}>
             LIVE NETWORK FLOWS
           </span>
           <LiveIndicator active={isMonitoring} />
@@ -478,7 +481,7 @@ export default function NetworkView({
         <div style={{ overflowX: "auto" }}>
           <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12, tableLayout: "auto" }}>
             <thead>
-              <tr style={{ background: "#0a1120" }}>
+              <tr style={{ background: "var(--bg-primary)" }}>
                 {["Time", "Src IP", "Dst IP", "Port", "Proto", "Bytes↑", "Bytes↓", "Duration", "Severity", "Type", "Conf.", "Top 3"].map(
                   (h) => (
                     <th
@@ -486,7 +489,7 @@ export default function NetworkView({
                       style={{
                         padding: "10px 12px",
                         textAlign: "left",
-                        color: "#334155",
+                        color: "var(--text-muted)",
                         fontWeight: 700,
                         fontSize: 10,
                         letterSpacing: 0.8,
@@ -506,15 +509,14 @@ export default function NetworkView({
                 <tr>
                   <td colSpan={12} style={{ padding: "36px 24px" }}>
                     {!isMonitoring ? (
-                      <div style={{ textAlign: "center", color: "#334155", fontSize: 13 }}>
+                      <div style={{ textAlign: "center", color: "var(--text-muted)", fontSize: 13 }}>
                         Start monitoring to see live network flows.
                       </div>
                     ) : (
                       /* Diagnostic panel shown while monitoring is active but no flows have arrived */
                       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 16 }}>
-                        {/* Spinner */}
-                        <div style={{ width: 32, height: 32, border: "3px solid #1e293b", borderTopColor: "#00d4ff", borderRadius: "50%", animation: "xdr-spin 1s linear infinite" }} />
-                        <div style={{ color: "#475569", fontSize: 13, fontWeight: 600 }}>
+                        <DualOrbitLoader size={38} />
+                        <div style={{ color: "var(--text-secondary)", fontSize: 13, fontWeight: 600 }}>
                           Waiting for Suricata network flows…
                         </div>
 
@@ -522,15 +524,15 @@ export default function NetworkView({
                         <div style={{ display: "flex", gap: 12, flexWrap: "wrap", justifyContent: "center", marginTop: 4 }}>
                           {/* Cycle counter */}
                           {monitoringCycle !== undefined && (
-                            <div style={{ background: "#0d1629", border: "1px solid #1e293b", borderRadius: 8, padding: "8px 14px", textAlign: "center", minWidth: 100 }}>
-                              <div style={{ fontSize: 10, color: "#334155", fontFamily: "'Fira Code', monospace", letterSpacing: 1, marginBottom: 4 }}>CYCLES RUN</div>
-                              <div style={{ fontSize: 20, fontWeight: 800, color: "#00d4ff", fontFamily: "'Fira Code', monospace" }}>{monitoringCycle}</div>
+                            <div style={{ background: "var(--bg-secondary)", border: "1px solid var(--border-color)", borderRadius: 8, padding: "8px 14px", textAlign: "center", minWidth: 100 }}>
+                              <div style={{ fontSize: 10, color: "var(--text-muted)", fontFamily: "'Fira Code', monospace", letterSpacing: 1, marginBottom: 4 }}>CYCLES RUN</div>
+                              <div style={{ fontSize: 20, fontWeight: 800, color: "var(--accent-cyan)", fontFamily: "'Fira Code', monospace" }}>{monitoringCycle}</div>
                             </div>
                           )}
 
                           {/* eve.json existence */}
-                          <div style={{ background: "#0d1629", border: `1px solid ${suricataEveExists ? "#22c55e33" : "#ef444433"}`, borderRadius: 8, padding: "8px 14px", textAlign: "center", minWidth: 140 }}>
-                            <div style={{ fontSize: 10, color: "#334155", fontFamily: "'Fira Code', monospace", letterSpacing: 1, marginBottom: 4 }}>EVE.JSON</div>
+                          <div style={{ background: "var(--bg-secondary)", border: `1px solid ${suricataEveExists ? "#22c55e33" : "#ef444433"}`, borderRadius: 8, padding: "8px 14px", textAlign: "center", minWidth: 140 }}>
+                            <div style={{ fontSize: 10, color: "var(--text-muted)", fontFamily: "'Fira Code', monospace", letterSpacing: 1, marginBottom: 4 }}>EVE.JSON</div>
                             <div style={{ fontSize: 12, fontWeight: 700, color: suricataEveExists ? "#22c55e" : "#ef4444" }}>
                               {suricataEveExists === undefined ? "—" : suricataEveExists ? `✓ ${suricataEveBytes ? (suricataEveBytes / 1024).toFixed(1) + " KB" : "exists"}` : "✗ Not found"}
                             </div>
@@ -538,15 +540,15 @@ export default function NetworkView({
 
                           {/* Consecutive zero-flow cycles */}
                           {zeroFlowCycles !== undefined && zeroFlowCycles > 0 && (
-                            <div style={{ background: "#0d1629", border: "1px solid #f59e0b33", borderRadius: 8, padding: "8px 14px", textAlign: "center", minWidth: 130 }}>
-                              <div style={{ fontSize: 10, color: "#334155", fontFamily: "'Fira Code', monospace", letterSpacing: 1, marginBottom: 4 }}>IDLE CYCLES</div>
-                              <div style={{ fontSize: 20, fontWeight: 800, color: "#f59e0b", fontFamily: "'Fira Code', monospace" }}>{zeroFlowCycles}</div>
+                            <div style={{ background: "var(--bg-secondary)", border: "1px solid #f59e0b33", borderRadius: 8, padding: "8px 14px", textAlign: "center", minWidth: 130 }}>
+                              <div style={{ fontSize: 10, color: "var(--text-muted)", fontFamily: "'Fira Code', monospace", letterSpacing: 1, marginBottom: 4 }}>IDLE CYCLES</div>
+                              <div style={{ fontSize: 20, fontWeight: 800, color: "var(--accent-amber)", fontFamily: "'Fira Code', monospace" }}>{zeroFlowCycles}</div>
                             </div>
                           )}
                         </div>
 
                         {/* Actionable hint */}
-                        <div style={{ maxWidth: 520, textAlign: "center", color: "#334155", fontSize: 11, lineHeight: 1.7, fontFamily: "'Fira Code', monospace" }}>
+                        <div style={{ maxWidth: 520, textAlign: "center", color: "var(--text-muted)", fontSize: 11, lineHeight: 1.7, fontFamily: "'Fira Code', monospace" }}>
                           {suricataEveExists === false
                             ? "C:\\SuricataLogs\\eve.json not found. Ensure Suricata is running as Administrator and writing to C:\\SuricataLogs\\"
                             : suricataEveExists && suricataEveBytes === 0
@@ -567,12 +569,12 @@ export default function NetworkView({
                         f.prediction === "ATTACK"
                           ? `${f.color}0d`
                           : idx % 2 === 0
-                          ? "#1e293b"
-                          : "#192334",
+                          ? "var(--bg-card)"
+                          : "var(--bg-card)",
                       transition: "background 0.1s",
                     }}
                   >
-                    <td style={{ padding: "8px 12px", color: "#475569", whiteSpace: "nowrap", verticalAlign: "middle" }}>
+                    <td style={{ padding: "8px 12px", color: "var(--text-secondary)", whiteSpace: "nowrap", verticalAlign: "middle" }}>
                       {fmtTime(f.timestamp)}
                     </td>
                     <td style={{ padding: "8px 12px", fontFamily: "monospace", color: "#60a5fa", fontSize: 11, whiteSpace: "nowrap", verticalAlign: "middle" }}>
@@ -581,15 +583,15 @@ export default function NetworkView({
                     <td style={{ padding: "8px 12px", fontFamily: "monospace", color: "#818cf8", fontSize: 11, whiteSpace: "nowrap", verticalAlign: "middle" }}>
                       {f.dest_ip}
                     </td>
-                    <td style={{ padding: "8px 12px", color: "#475569", whiteSpace: "nowrap", verticalAlign: "middle" }}>{f.dest_port || "—"}</td>
-                    <td style={{ padding: "8px 12px", color: "#94a3b8", whiteSpace: "nowrap", verticalAlign: "middle" }}>{f.protocol || "—"}</td>
-                    <td style={{ padding: "8px 12px", color: "#94a3b8", textAlign: "right", whiteSpace: "nowrap", verticalAlign: "middle" }}>
+                    <td style={{ padding: "8px 12px", color: "var(--text-secondary)", whiteSpace: "nowrap", verticalAlign: "middle" }}>{f.dest_port || "—"}</td>
+                    <td style={{ padding: "8px 12px", color: "var(--text-secondary)", whiteSpace: "nowrap", verticalAlign: "middle" }}>{f.protocol || "—"}</td>
+                    <td style={{ padding: "8px 12px", color: "var(--text-secondary)", textAlign: "right", whiteSpace: "nowrap", verticalAlign: "middle" }}>
                       {fmtBytes(f.bytes_sent)}
                     </td>
-                    <td style={{ padding: "8px 12px", color: "#94a3b8", textAlign: "right", whiteSpace: "nowrap", verticalAlign: "middle" }}>
+                    <td style={{ padding: "8px 12px", color: "var(--text-secondary)", textAlign: "right", whiteSpace: "nowrap", verticalAlign: "middle" }}>
                       {fmtBytes(f.bytes_received)}
                     </td>
-                    <td style={{ padding: "8px 12px", color: "#475569", textAlign: "right", whiteSpace: "nowrap", verticalAlign: "middle" }}>
+                    <td style={{ padding: "8px 12px", color: "var(--text-secondary)", textAlign: "right", whiteSpace: "nowrap", verticalAlign: "middle" }}>
                       {(f.flow_duration ?? 0).toFixed(2)}s
                     </td>
                     <td style={{ padding: "8px 12px", whiteSpace: "nowrap", verticalAlign: "middle" }}>

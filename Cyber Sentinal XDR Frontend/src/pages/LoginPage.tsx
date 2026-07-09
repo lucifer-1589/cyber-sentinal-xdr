@@ -5,6 +5,7 @@ import { toast } from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
 import { verify2FA, verify2FAWithBackupCode } from '../services/authService';
 import OTPInput from '../components/OTPInput';
+import DualOrbitLoader from '../components/shared/DualOrbitLoader';
 
 interface LocationState {
   from?: { pathname: string };
@@ -806,32 +807,9 @@ export default function LoginPage({ overlay = false }: { overlay?: boolean } = {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          flexDirection: 'column',
-          gap: 16,
         }}
       >
-        <div
-          style={{
-            width: 48,
-            height: 48,
-            border: '2px solid rgba(0,212,255,0.1)',
-            borderTop: '2px solid #00d4ff',
-            borderRadius: '50%',
-            animation: 'spin 0.8s linear infinite',
-          }}
-        />
-        <p
-          style={{
-            color: '#6b8fa3',
-            fontSize: 12,
-            letterSpacing: 2,
-            textTransform: 'uppercase',
-            fontFamily: "'Fira Code', monospace",
-          }}
-        >
-          Authenticating...
-        </p>
-        <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+        <DualOrbitLoader size={64} label="Authenticating..." />
       </div>
     );
   }

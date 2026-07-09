@@ -40,10 +40,10 @@ function Pill({
       style={{
         padding: "4px 12px",
         borderRadius: 20,
-        border: active ? `1px solid ${accent}` : "1px solid #1e293b",
+        border: active ? `1px solid ${accent}` : "1px solid var(--border-color)",
         cursor: "pointer",
-        background: active ? `${accent}1a` : "#0f172a",
-        color: active ? accent : "#475569",
+        background: active ? `${accent}1a` : "var(--bg-secondary)",
+        color: active ? accent : "var(--text-muted)",
         fontWeight: active ? 700 : 400,
         fontSize: 11,
         transition: "all 0.15s",
@@ -232,10 +232,10 @@ export default function AlertsView({ flows, userAnomalies, malwareAlerts, socAle
     <div style={{ padding: 24, display: "flex", flexDirection: "column", gap: 18 }}>
       {/* Header */}
       <div>
-        <h2 style={{ margin: 0, fontSize: 20, fontWeight: 800, color: "#f1f5f9", letterSpacing: -0.5 }}>
+        <h2 style={{ margin: 0, fontSize: 20, fontWeight: 800, color: "var(--text-heading)", letterSpacing: -0.5 }}>
           Alerts & Incidents
         </h2>
-        <p style={{ margin: "4px 0 0", color: "#475569", fontSize: 13 }}>
+        <p style={{ margin: "4px 0 0", color: "var(--text-secondary)", fontSize: 13 }}>
           Combined alert stream from network detection and user behavior analysis
         </p>
       </div>
@@ -293,7 +293,7 @@ export default function AlertsView({ flows, userAnomalies, malwareAlerts, socAle
                 left: 10,
                 top: "50%",
                 transform: "translateY(-50%)",
-                color: "#334155",
+                color: "var(--text-muted)",
                 fontSize: 12,
                 pointerEvents: "none",
               }}
@@ -309,9 +309,9 @@ export default function AlertsView({ flows, userAnomalies, malwareAlerts, socAle
                 width: "100%",
                 padding: "6px 10px 6px 30px",
                 borderRadius: 8,
-                border: "1px solid #334155",
-                background: "#0a1120",
-                color: "#e2e8f0",
+                border: "1px solid var(--border-color)",
+                background: "var(--bg-primary)",
+                color: "var(--text-primary)",
                 fontSize: 12,
                 outline: "none",
                 boxSizing: "border-box",
@@ -321,7 +321,7 @@ export default function AlertsView({ flows, userAnomalies, malwareAlerts, socAle
 
           {/* Attack type dropdown */}
           <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
-            <span style={{ color: "#334155", fontSize: 10, fontWeight: 700, letterSpacing: 1, whiteSpace: "nowrap" }}>
+            <span style={{ color: "var(--text-muted)", fontSize: 10, fontWeight: 700, letterSpacing: 1, whiteSpace: "nowrap" }}>
               ATTACK:
             </span>
             <select
@@ -330,9 +330,9 @@ export default function AlertsView({ flows, userAnomalies, malwareAlerts, socAle
               style={{
                 padding: "5px 10px",
                 borderRadius: 8,
-                border: attackTypeFilter !== "ALL" ? "1px solid #f59e0b" : "1px solid #334155",
-                background: "#0a1120",
-                color: attackTypeFilter !== "ALL" ? "#f59e0b" : "#64748b",
+                border: attackTypeFilter !== "ALL" ? "1px solid #f59e0b" : "1px solid var(--border-color)",
+                background: "var(--bg-primary)",
+                color: attackTypeFilter !== "ALL" ? "var(--accent-amber)" : "var(--text-muted)",
                 fontSize: 11,
                 outline: "none",
                 cursor: "pointer",
@@ -348,7 +348,7 @@ export default function AlertsView({ flows, userAnomalies, malwareAlerts, socAle
 
           {/* Time range */}
           <div style={{ display: "flex", gap: 4, alignItems: "center" }}>
-            <span style={{ color: "#334155", fontSize: 10, fontWeight: 700, letterSpacing: 1, whiteSpace: "nowrap" }}>
+            <span style={{ color: "var(--text-muted)", fontSize: 10, fontWeight: 700, letterSpacing: 1, whiteSpace: "nowrap" }}>
               TIME:
             </span>
             {(["1h", "6h", "24h", "all"] as TimeRange[]).map((r) => (
@@ -366,7 +366,7 @@ export default function AlertsView({ flows, userAnomalies, malwareAlerts, socAle
         {/* Row 2: Source + Severity + result count */}
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
           <div style={{ display: "flex", gap: 4, alignItems: "center" }}>
-            <span style={{ color: "#334155", fontSize: 10, fontWeight: 700, letterSpacing: 1 }}>SOURCE:</span>
+            <span style={{ color: "var(--text-muted)", fontSize: 10, fontWeight: 700, letterSpacing: 1 }}>SOURCE:</span>
             {(["ALL", "Network", "User"] as const).map((s) => (
               <Pill
                 key={s}
@@ -379,7 +379,7 @@ export default function AlertsView({ flows, userAnomalies, malwareAlerts, socAle
           </div>
 
           <div style={{ display: "flex", gap: 4, alignItems: "center" }}>
-            <span style={{ color: "#334155", fontSize: 10, fontWeight: 700, letterSpacing: 1 }}>SEVERITY:</span>
+            <span style={{ color: "var(--text-muted)", fontSize: 10, fontWeight: 700, letterSpacing: 1 }}>SEVERITY:</span>
             {["ALL", "CRITICAL", "HIGH", "MEDIUM", "LOW"].map((s) => (
               <Pill
                 key={s}
@@ -392,11 +392,11 @@ export default function AlertsView({ flows, userAnomalies, malwareAlerts, socAle
           </div>
 
           <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 10 }}>
-            <span style={{ color: "#334155", fontSize: 11 }}>
+            <span style={{ color: "var(--text-muted)", fontSize: 11 }}>
               Showing{" "}
-              <span style={{ color: "#94a3b8", fontWeight: 700 }}>{filteredAlerts.length}</span>
+              <span style={{ color: "var(--text-secondary)", fontWeight: 700 }}>{filteredAlerts.length}</span>
               {" of "}
-              <span style={{ color: "#94a3b8", fontWeight: 700 }}>{allAlerts.length}</span>
+              <span style={{ color: "var(--text-secondary)", fontWeight: 700 }}>{allAlerts.length}</span>
               {" alerts"}
             </span>
             {(searchQuery || sourceFilter !== "ALL" || severityFilter !== "ALL" || attackTypeFilter !== "ALL" || timeRange !== "all") && (
@@ -405,9 +405,9 @@ export default function AlertsView({ flows, userAnomalies, malwareAlerts, socAle
                 style={{
                   padding: "3px 10px",
                   borderRadius: 8,
-                  border: "1px solid #334155",
+                  border: "1px solid var(--border-color)",
                   background: "transparent",
-                  color: "#475569",
+                  color: "var(--text-secondary)",
                   fontSize: 10,
                   cursor: "pointer",
                   fontWeight: 700,
@@ -431,13 +431,13 @@ export default function AlertsView({ flows, userAnomalies, malwareAlerts, socAle
             gap: 10,
           }}
         >
-          <span style={{ fontSize: 12, fontWeight: 700, color: "#64748b", letterSpacing: 0.5 }}>
+          <span style={{ fontSize: 12, fontWeight: 700, color: "var(--text-muted)", letterSpacing: 0.5 }}>
             CORRELATED ATTACKS
           </span>
           <span
             style={{
-              background: socAlerts.length > 0 ? "#1c3a1c" : "#1e293b",
-              color: socAlerts.length > 0 ? "#4ade80" : "#475569",
+              background: socAlerts.length > 0 ? "#1c3a1c" : "var(--bg-card)",
+              color: socAlerts.length > 0 ? "#4ade80" : "var(--text-secondary)",
               borderRadius: 10,
               padding: "1px 8px",
               fontSize: 10,
@@ -449,14 +449,14 @@ export default function AlertsView({ flows, userAnomalies, malwareAlerts, socAle
         </div>
 
         {socAlerts.length === 0 ? (
-          <div style={{ padding: "32px 20px", textAlign: "center", color: "#334155", fontSize: 13 }}>
+          <div style={{ padding: "32px 20px", textAlign: "center", color: "var(--text-muted)", fontSize: 13 }}>
             No correlated attacks detected — system monitoring all domains
           </div>
         ) : (
           <div style={{ overflowX: "auto" }}>
             <table style={{ width: "100%", borderCollapse: "collapse" }}>
               <thead>
-                <tr style={{ background: "#0f172a" }}>
+                <tr style={{ background: "var(--bg-secondary)" }}>
                   {(["Severity", "MITRE", "Attack Chain", "Sources", "Confidence"] as string[])
                     .concat(userRole !== "viewer" ? ["Response"] : [])
                     .concat(["Time"])
@@ -468,10 +468,10 @@ export default function AlertsView({ flows, userAnomalies, malwareAlerts, socAle
                         textAlign: "left",
                         fontSize: 10,
                         fontWeight: 700,
-                        color: "#475569",
+                        color: "var(--text-secondary)",
                         letterSpacing: 1,
                         textTransform: "uppercase",
-                        borderBottom: "1px solid #1e293b",
+                        borderBottom: "1px solid var(--border-color)",
                         whiteSpace: "nowrap",
                       }}
                     >
@@ -496,8 +496,8 @@ export default function AlertsView({ flows, userAnomalies, malwareAlerts, socAle
                             : alert.final_severity === "HIGH"
                             ? "#ea580c08"
                             : idx % 2 === 0
-                            ? "#1e293b"
-                            : "#192334",
+                            ? "var(--bg-card)"
+                            : "var(--bg-card)",
                       }}
                     >
                       {/* Severity */}
@@ -541,11 +541,11 @@ export default function AlertsView({ flows, userAnomalies, malwareAlerts, socAle
 
                       {/* Attack Chain */}
                       <td style={{ padding: "10px 14px", maxWidth: 220 }}>
-                        <div style={{ fontSize: 12, color: "#f1f5f9", fontWeight: 600 }}>
+                        <div style={{ fontSize: 12, color: "var(--text-primary)", fontWeight: 600 }}>
                           {alert.attack_type || alert.correlation?.attack_type || "—"}
                         </div>
                         {alert.correlation?.mitre_tactic && (
-                          <div style={{ fontSize: 10, color: "#64748b", marginTop: 2 }}>
+                          <div style={{ fontSize: 10, color: "var(--text-muted)", marginTop: 2 }}>
                             {alert.correlation.mitre_tactic}
                           </div>
                         )}
@@ -575,9 +575,9 @@ export default function AlertsView({ flows, userAnomalies, malwareAlerts, socAle
                             <span
                               key={src}
                               style={{
-                                background: "#1e293b",
-                                color: "#94a3b8",
-                                border: "1px solid #334155",
+                                background: "var(--bg-card)",
+                                color: "var(--text-secondary)",
+                                border: "1px solid var(--border-color)",
                                 borderRadius: 4,
                                 padding: "2px 6px",
                                 fontSize: 9,
@@ -600,7 +600,7 @@ export default function AlertsView({ flows, userAnomalies, malwareAlerts, socAle
                             style={{
                               width: 64,
                               height: 5,
-                              background: "#0f172a",
+                              background: "var(--bg-secondary)",
                               borderRadius: 3,
                               overflow: "hidden",
                               flexShrink: 0,
@@ -637,9 +637,9 @@ export default function AlertsView({ flows, userAnomalies, malwareAlerts, socAle
                                 <span
                                   key={i}
                                   style={{
-                                    background: "#1e293b",
-                                    color: "#64748b",
-                                    border: "1px solid #334155",
+                                    background: "var(--bg-card)",
+                                    color: "var(--text-muted)",
+                                    border: "1px solid var(--border-color)",
                                     borderRadius: 4,
                                     padding: "2px 6px",
                                     fontSize: 9,
@@ -698,7 +698,7 @@ export default function AlertsView({ flows, userAnomalies, malwareAlerts, socAle
                             );
                           })()}
                           {suggestions.length === 0 && alert.final_severity !== "MEDIUM" && alert.final_severity !== "HIGH" && alert.final_severity !== "CRITICAL" && (
-                            <span style={{ color: "#334155", fontSize: 11 }}>—</span>
+                            <span style={{ color: "var(--text-muted)", fontSize: 11 }}>—</span>
                           )}
                         </div>
                       </td>
@@ -708,7 +708,7 @@ export default function AlertsView({ flows, userAnomalies, malwareAlerts, socAle
                         style={{
                           padding: "10px 14px",
                           fontSize: 11,
-                          color: "#475569",
+                          color: "var(--text-secondary)",
                           whiteSpace: "nowrap",
                           fontFamily: "monospace",
                         }}
@@ -735,7 +735,7 @@ export default function AlertsView({ flows, userAnomalies, malwareAlerts, socAle
             gap: 10,
           }}
         >
-          <span style={{ fontSize: 12, fontWeight: 700, color: "#64748b", letterSpacing: 0.5 }}>
+          <span style={{ fontSize: 12, fontWeight: 700, color: "var(--text-muted)", letterSpacing: 0.5 }}>
             MALWARE DETECTIONS
           </span>
           <span
@@ -753,14 +753,14 @@ export default function AlertsView({ flows, userAnomalies, malwareAlerts, socAle
         </div>
 
         {!malwareAlerts || malwareAlerts.length === 0 ? (
-          <div style={{ padding: "32px 20px", textAlign: "center", color: "#334155", fontSize: 13 }}>
+          <div style={{ padding: "32px 20px", textAlign: "center", color: "var(--text-muted)", fontSize: 13 }}>
             No malware detections
           </div>
         ) : (
           <div style={{ overflowX: "auto" }}>
             <table style={{ width: "100%", borderCollapse: "collapse" }}>
               <thead>
-                <tr style={{ background: "#0f172a" }}>
+                <tr style={{ background: "var(--bg-secondary)" }}>
                   {["Timestamp", "File Path", "Score", "Label", "Trusted", "Host", "Fusion Score", "SHAP Reasons"].map((col) => (
                     <th
                       key={col}
@@ -769,10 +769,10 @@ export default function AlertsView({ flows, userAnomalies, malwareAlerts, socAle
                         textAlign: "left",
                         fontSize: 10,
                         fontWeight: 700,
-                        color: "#475569",
+                        color: "var(--text-secondary)",
                         letterSpacing: 1,
                         textTransform: "uppercase",
-                        borderBottom: "1px solid #1e293b",
+                        borderBottom: "1px solid var(--border-color)",
                         whiteSpace: "nowrap",
                       }}
                     >
@@ -807,7 +807,7 @@ export default function AlertsView({ flows, userAnomalies, malwareAlerts, socAle
                       ? "#78350f"
                       : effectiveLabel === "benign"
                       ? "#14532d"
-                      : "#1e293b";
+                      : "var(--bg-card)";
                   const labelColor =
                     effectiveLabel === "malicious"
                       ? "#fca5a5"
@@ -815,7 +815,7 @@ export default function AlertsView({ flows, userAnomalies, malwareAlerts, socAle
                       ? "#fbbf24"
                       : effectiveLabel === "benign"
                       ? "#86efac"
-                      : "#94a3b8";
+                      : "var(--text-secondary)";
 
                   const isTrusted = alert.trusted === true;
                   const fusionScore = alert.fusion?.threat_score;
@@ -830,7 +830,7 @@ export default function AlertsView({ flows, userAnomalies, malwareAlerts, socAle
                       key={`malware-${alert.ts}-${alert.file_path}-${idx}`}
                       style={{
                         borderBottom: "1px solid #0a1120",
-                        background: idx % 2 === 0 ? "#1e293b" : "#192334",
+                        background: idx % 2 === 0 ? "var(--bg-card)" : "var(--bg-card)",
                         opacity: isTrusted ? 0.55 : 1,
                       }}
                     >
@@ -839,7 +839,7 @@ export default function AlertsView({ flows, userAnomalies, malwareAlerts, socAle
                         style={{
                           padding: "10px 14px",
                           fontSize: 11,
-                          color: "#475569",
+                          color: "var(--text-secondary)",
                           whiteSpace: "nowrap",
                           fontFamily: "monospace",
                         }}
@@ -852,7 +852,7 @@ export default function AlertsView({ flows, userAnomalies, malwareAlerts, socAle
                         style={{
                           padding: "10px 14px",
                           fontSize: 11,
-                          color: "#94a3b8",
+                          color: "var(--text-secondary)",
                           maxWidth: 280,
                           overflow: "hidden",
                           textOverflow: "ellipsis",
@@ -871,7 +871,7 @@ export default function AlertsView({ flows, userAnomalies, malwareAlerts, socAle
                             style={{
                               width: 72,
                               height: 5,
-                              background: "#0f172a",
+                              background: "var(--bg-secondary)",
                               borderRadius: 3,
                               overflow: "hidden",
                               flexShrink: 0,
@@ -914,12 +914,12 @@ export default function AlertsView({ flows, userAnomalies, malwareAlerts, socAle
                             style={{
                               display: "inline-block",
                               marginLeft: 6,
-                              background: "#1e293b",
-                              color: "#94a3b8",
+                              background: "var(--bg-card)",
+                              color: "var(--text-secondary)",
                               borderRadius: 4,
                               padding: "2px 6px",
                               fontSize: 9,
-                              border: "1px solid #334155",
+                              border: "1px solid var(--border-color)",
                               whiteSpace: "nowrap",
                             }}
                           >
@@ -949,7 +949,7 @@ export default function AlertsView({ flows, userAnomalies, malwareAlerts, socAle
                             &#128737; Yes
                           </span>
                         ) : (
-                          <span style={{ color: "#475569", fontSize: 11 }}>No</span>
+                          <span style={{ color: "var(--text-secondary)", fontSize: 11 }}>No</span>
                         )}
                       </td>
 
@@ -987,7 +987,7 @@ export default function AlertsView({ flows, userAnomalies, malwareAlerts, socAle
                             {fusionScore.toFixed(1)}
                           </span>
                         ) : (
-                          <span style={{ color: "#334155", fontSize: 11 }}>—</span>
+                          <span style={{ color: "var(--text-muted)", fontSize: 11 }}>—</span>
                         )}
                       </td>
 
@@ -1012,7 +1012,7 @@ export default function AlertsView({ flows, userAnomalies, malwareAlerts, socAle
                             ))}
                           </div>
                         ) : (
-                          <span style={{ color: "#334155", fontSize: 11 }}>—</span>
+                          <span style={{ color: "var(--text-muted)", fontSize: 11 }}>—</span>
                         )}
                       </td>
                     </tr>
@@ -1040,7 +1040,7 @@ export default function AlertsView({ flows, userAnomalies, malwareAlerts, socAle
                 gap: 10,
               }}
             >
-              <span style={{ fontSize: 12, fontWeight: 700, color: "#64748b", letterSpacing: 0.5 }}>
+              <span style={{ fontSize: 12, fontWeight: 700, color: "var(--text-muted)", letterSpacing: 0.5 }}>
                 NETWORK ANOMALIES
               </span>
               <span
@@ -1055,12 +1055,12 @@ export default function AlertsView({ flows, userAnomalies, malwareAlerts, socAle
               >
                 {netAttacks.length}
               </span>
-              <span style={{ marginLeft: "auto", fontSize: 10, color: "#334155" }}>HIGH / CRITICAL only</span>
+              <span style={{ marginLeft: "auto", fontSize: 10, color: "var(--text-muted)" }}>HIGH / CRITICAL only</span>
             </div>
             <div style={{ overflowX: "auto" }}>
               <table style={{ width: "100%", borderCollapse: "collapse" }}>
                 <thead>
-                  <tr style={{ background: "#0f172a" }}>
+                  <tr style={{ background: "var(--bg-secondary)" }}>
                     {(["Time", "Src IP", "Dst IP", "Attack Type", "Severity", "Confidence"] as string[])
                       .concat(userRole !== "viewer" ? ["Respond"] : [])
                       .map((col) => (
@@ -1071,10 +1071,10 @@ export default function AlertsView({ flows, userAnomalies, malwareAlerts, socAle
                           textAlign: col === "Respond" ? "center" : "left",
                           fontSize: 10,
                           fontWeight: 700,
-                          color: "#475569",
+                          color: "var(--text-secondary)",
                           letterSpacing: 1,
                           textTransform: "uppercase",
-                          borderBottom: "1px solid #1e293b",
+                          borderBottom: "1px solid var(--border-color)",
                           whiteSpace: "nowrap",
                         }}
                       >
@@ -1113,11 +1113,11 @@ export default function AlertsView({ flows, userAnomalies, malwareAlerts, socAle
                               : flow.severity === "HIGH"
                               ? "#ea580c08"
                               : idx % 2 === 0
-                              ? "#1e293b"
-                              : "#192334",
+                              ? "var(--bg-card)"
+                              : "var(--bg-card)",
                         }}
                       >
-                        <td style={{ padding: "10px 14px", fontSize: 11, color: "#475569", whiteSpace: "nowrap", fontFamily: "monospace" }}>
+                        <td style={{ padding: "10px 14px", fontSize: 11, color: "var(--text-secondary)", whiteSpace: "nowrap", fontFamily: "monospace" }}>
                           {fmtTime(flow.timestamp)}
                         </td>
                         <td style={{ padding: "10px 14px", fontSize: 11, color: "#60a5fa", fontFamily: "monospace", whiteSpace: "nowrap" }}>
@@ -1129,7 +1129,7 @@ export default function AlertsView({ flows, userAnomalies, malwareAlerts, socAle
                         <td style={{ padding: "10px 14px", whiteSpace: "nowrap" }}>
                           <span
                             style={{
-                              background: "#1e293b",
+                              background: "var(--bg-card)",
                               color: "#fbbf24",
                               borderRadius: 5,
                               padding: "2px 8px",
@@ -1164,7 +1164,7 @@ export default function AlertsView({ flows, userAnomalies, malwareAlerts, socAle
                               style={{
                                 width: 60,
                                 height: 4,
-                                background: "#0f172a",
+                                background: "var(--bg-secondary)",
                                 borderRadius: 2,
                                 overflow: "hidden",
                                 flexShrink: 0,
@@ -1250,13 +1250,13 @@ export default function AlertsView({ flows, userAnomalies, malwareAlerts, socAle
             gap: 10,
           }}
         >
-          <span style={{ fontSize: 12, fontWeight: 700, color: "#64748b", letterSpacing: 0.5 }}>
+          <span style={{ fontSize: 12, fontWeight: 700, color: "var(--text-muted)", letterSpacing: 0.5 }}>
             ALERT STREAM
           </span>
         </div>
 
         {filteredAlerts.length === 0 ? (
-          <div style={{ padding: 48, textAlign: "center", color: "#334155", fontSize: 13 }}>
+          <div style={{ padding: 48, textAlign: "center", color: "var(--text-muted)", fontSize: 13 }}>
             {allAlerts.length === 0
               ? "No alerts detected — start monitoring to see live threats."
               : "No alerts match current filters."}
@@ -1291,8 +1291,8 @@ export default function AlertsView({ flows, userAnomalies, malwareAlerts, socAle
                         : alert.severity === "HIGH"
                         ? "#ea580c08"
                         : idx % 2 === 0
-                        ? "#1e293b"
-                        : "#192334",
+                        ? "var(--bg-card)"
+                        : "var(--bg-card)",
                     display: "flex",
                     alignItems: "flex-start",
                     gap: 14,
@@ -1337,22 +1337,22 @@ export default function AlertsView({ flows, userAnomalies, malwareAlerts, socAle
                       {alert.attackType && alert.attackType !== "BENIGN" && (
                         <span
                           style={{
-                            background: "#1e293b",
-                            color: "#94a3b8",
+                            background: "var(--bg-card)",
+                            color: "var(--text-secondary)",
                             borderRadius: 4,
                             padding: "1px 7px",
                             fontSize: 10,
-                            border: "1px solid #334155",
+                            border: "1px solid var(--border-color)",
                           }}
                         >
                           {alert.attackType}
                         </span>
                       )}
-                      <span style={{ color: "#f1f5f9", fontWeight: 600, fontSize: 13 }}>
+                      <span style={{ color: "var(--text-primary)", fontWeight: 600, fontSize: 13 }}>
                         {alert.description}
                       </span>
                     </div>
-                    <div style={{ color: "#475569", fontSize: 12 }}>
+                    <div style={{ color: "var(--text-secondary)", fontSize: 12 }}>
                       {alert.user && (
                         <span style={{ color: "#818cf8", fontFamily: "monospace", marginRight: 10 }}>
                           {alert.user}
@@ -1364,11 +1364,11 @@ export default function AlertsView({ flows, userAnomalies, malwareAlerts, socAle
                         </span>
                       )}
                       {alert.dstIp && (
-                        <span style={{ color: "#475569", marginRight: 6 }}>
+                        <span style={{ color: "var(--text-secondary)", marginRight: 6 }}>
                           → <span style={{ fontFamily: "monospace", color: "#818cf8" }}>{alert.dstIp}</span>
                         </span>
                       )}
-                      {alert.detail && <span style={{ color: "#475569" }}>{alert.detail}</span>}
+                      {alert.detail && <span style={{ color: "var(--text-secondary)" }}>{alert.detail}</span>}
                     </div>
                     {alert.confidence != null && (
                       <div style={{ marginTop: 6, display: "flex", alignItems: "center", gap: 8 }}>
@@ -1376,7 +1376,7 @@ export default function AlertsView({ flows, userAnomalies, malwareAlerts, socAle
                           style={{
                             height: 3,
                             width: 80,
-                            background: "#0f172a",
+                            background: "var(--bg-secondary)",
                             borderRadius: 2,
                             overflow: "hidden",
                           }}
@@ -1390,7 +1390,7 @@ export default function AlertsView({ flows, userAnomalies, malwareAlerts, socAle
                             }}
                           />
                         </div>
-                        <span style={{ color: "#334155", fontSize: 10 }}>
+                        <span style={{ color: "var(--text-muted)", fontSize: 10 }}>
                           {alert.confidence.toFixed(1)}% confidence
                         </span>
                       </div>
@@ -1454,7 +1454,7 @@ export default function AlertsView({ flows, userAnomalies, malwareAlerts, socAle
                   })()}
 
                   {/* Timestamp */}
-                  <div style={{ color: "#334155", fontSize: 11, flexShrink: 0, paddingTop: 2 }}>
+                  <div style={{ color: "var(--text-muted)", fontSize: 11, flexShrink: 0, paddingTop: 2 }}>
                     {alert.time}
                   </div>
                 </motion.div>

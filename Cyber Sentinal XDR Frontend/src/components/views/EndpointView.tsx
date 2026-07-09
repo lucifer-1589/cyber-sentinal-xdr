@@ -60,7 +60,7 @@ const ProgressBar = React.memo(function ProgressBar({ value }: ProgressBarProps)
     <div
       style={{
         height: 4,
-        background: "#0a1120",
+        background: "var(--bg-primary)",
         borderRadius: 3,
         overflow: "hidden",
         flex: 1,
@@ -98,12 +98,12 @@ const ACTIONS: ActionDef[] = [
   { id: "isolate_host",       label: "Isolate Host",     color: "#dc2626", placeholder: "Hostname", isConfirm: true },
   { id: "unisolate_host",     label: "Unisolate Host",   color: "#0ea5e9", placeholder: "Hostname", isConfirm: true },
   { id: "quarantine_file",         label: "Quarantine File",  color: "#a855f7", placeholder: "File path" },
-  { id: "restore_quarantine_file", label: "Restore File",     color: "#10b981", placeholder: "Original file path to restore to" },
+  { id: "restore_quarantine_file", label: "Restore File",     color: "var(--accent-green)", placeholder: "Original file path to restore to" },
   { id: "unblock_ip",              label: "Unblock IP",       color: "#22c55e", placeholder: "IP address to unblock" },
-  { id: "lock_account",       label: "Lock Account",     color: "#f59e0b", placeholder: "Username to lock" },
+  { id: "lock_account",       label: "Lock Account",     color: "var(--accent-amber)", placeholder: "Username to lock" },
   { id: "unlock_account",     label: "Unlock Account",   color: "#06b6d4", placeholder: "Username to unlock" },
-  { id: "scan_filesystem",    label: "Scan Filesystem",  color: "#8b5cf6", placeholder: "Leave blank to scan all" },
-  { id: "monitor_persistence",label: "Monitor Persist.", color: "#64748b", placeholder: "Leave blank" },
+  { id: "scan_filesystem",    label: "Scan Filesystem",  color: "var(--accent-purple)", placeholder: "Leave blank to scan all" },
+  { id: "monitor_persistence",label: "Monitor Persist.", color: "var(--text-muted)", placeholder: "Leave blank" },
 ];
 
 /** Actions that do not require a target string — send with empty target. */
@@ -312,10 +312,10 @@ export default function EndpointView({
     <div style={{ padding: 24, display: "flex", flexDirection: "column", gap: 20 }}>
       {/* Page header */}
       <div>
-        <h2 style={{ margin: 0, fontSize: 20, fontWeight: 800, color: "#f1f5f9", letterSpacing: -0.5 }}>
+        <h2 style={{ margin: 0, fontSize: 20, fontWeight: 800, color: "var(--text-primary)", letterSpacing: -0.5 }}>
           Endpoint Management
         </h2>
-        <p style={{ margin: "4px 0 0", color: "#475569", fontSize: 13 }}>
+        <p style={{ margin: "4px 0 0", color: "var(--text-secondary)", fontSize: 13 }}>
           Live endpoint status, alert mapping, and remote response actions
         </p>
       </div>
@@ -323,9 +323,9 @@ export default function EndpointView({
       {/* KPI bar */}
       <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
         {[
-          { label: "Total Endpoints",   value: remoteEndpoints.length,                                                      accent: "#00d4ff" },
+          { label: "Total Endpoints",   value: remoteEndpoints.length,                                                      accent: "var(--accent-cyan)" },
           { label: "Online",            value: onlineEndpoints.length,                                                      accent: "#00ff88" },
-          { label: "Offline",           value: remoteEndpoints.filter((e) => e.status === "offline").length,                accent: "#64748b" },
+          { label: "Offline",           value: remoteEndpoints.filter((e) => e.status === "offline").length,                accent: "var(--text-muted)" },
           { label: "Isolated",          value: remoteEndpoints.filter((e) => e.status === "isolated").length,               accent: "#f97316" },
           { label: "Blocked IPs",       value: remoteEndpoints.reduce((n, e) => n + (e.blocked_ips?.length ?? 0), 0),       accent: "#ef4444" },
           { label: "Active Alerts",     value: endpointAlerts.filter(a => a.endpoint_id !== "server_host").length,          accent: "#f59e0b" },
@@ -363,13 +363,13 @@ export default function EndpointView({
             gap: 10,
           }}
         >
-          <span style={{ fontSize: 12, fontWeight: 700, color: "#64748b", letterSpacing: 0.5 }}>
+          <span style={{ fontSize: 12, fontWeight: 700, color: "var(--text-muted)", letterSpacing: 0.5 }}>
             ENDPOINT GRID
           </span>
           <span
             style={{
-              background: onlineEndpoints.length > 0 ? "rgba(0,255,136,0.12)" : "#1e293b",
-              color: onlineEndpoints.length > 0 ? "#00ff88" : "#475569",
+              background: onlineEndpoints.length > 0 ? "rgba(0,255,136,0.12)" : "var(--bg-card)",
+              color: onlineEndpoints.length > 0 ? "#00ff88" : "var(--text-secondary)",
               borderRadius: 10,
               padding: "1px 8px",
               fontSize: 10,
@@ -440,7 +440,7 @@ export default function EndpointView({
                   ? "1px solid rgba(245,158,11,0.6)"
                   : isOnline
                   ? "1px solid rgba(0,255,136,0.2)"
-                  : "1px solid #1e293b";
+                  : "1px solid var(--border-color)";
 
                 const cardGlow = isCritical
                   ? "0 0 20px rgba(255,0,68,0.35)"
@@ -454,7 +454,7 @@ export default function EndpointView({
 
                 const cardBackground = isIsolated
                   ? "linear-gradient(135deg, rgba(180,30,0,0.22) 0%, rgba(13,22,41,0.95) 100%)"
-                  : "#0d1629";
+                  : "var(--bg-secondary)";
 
                 const ringStyle: React.CSSProperties = isHighlighted
                   ? { outline: `2px solid #00d4ff`, outlineOffset: 2 }
@@ -492,7 +492,7 @@ export default function EndpointView({
                             width: 9,
                             height: 9,
                             borderRadius: "50%",
-                            background: isIsolated ? "#ff5000" : isOnline ? "#00ff88" : "#475569",
+                            background: isIsolated ? "#ff5000" : isOnline ? "#00ff88" : "var(--text-secondary)",
                             boxShadow: isIsolated
                               ? "0 0 10px #ff5000, 0 0 20px rgba(255,80,0,0.5)"
                               : isOnline
@@ -510,7 +510,7 @@ export default function EndpointView({
                               : "none",
                           }}
                         />
-                        <span style={{ fontWeight: 700, fontSize: 13, color: (isOnline || isIsolated) ? "#f1f5f9" : "#64748b" }}>
+                        <span style={{ fontWeight: 700, fontSize: 13, color: (isOnline || isIsolated) ? "var(--text-primary)" : "var(--text-muted)" }}>
                           {ep.hostname}
                         </span>
                       </div>
@@ -540,7 +540,7 @@ export default function EndpointView({
                             fontWeight: 800,
                             letterSpacing: 1,
                             textTransform: "uppercase",
-                            color: isIsolated ? "#f97316" : isOnline ? "#00ff88" : "#475569",
+                            color: isIsolated ? "#f97316" : isOnline ? "#00ff88" : "var(--text-secondary)",
                             background: isIsolated ? "rgba(249,115,22,0.1)" : isOnline ? "rgba(0,255,136,0.1)" : "rgba(71,85,105,0.15)",
                             border: `1px solid ${isIsolated ? "rgba(249,115,22,0.35)" : isOnline ? "rgba(0,255,136,0.25)" : "rgba(71,85,105,0.3)"}`,
                             borderRadius: 6,
@@ -553,17 +553,17 @@ export default function EndpointView({
                     </div>
 
                     {/* Details */}
-                    <div style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 11, color: "#475569" }}>
+                    <div style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 11, color: "var(--text-secondary)" }}>
                       <div>
-                        <span style={{ color: "#334155" }}>IP: </span>
-                        <span style={{ color: "#94a3b8", fontFamily: "monospace" }}>{ep.ip_address}</span>
+                        <span style={{ color: "var(--text-muted)" }}>IP: </span>
+                        <span style={{ color: "var(--text-secondary)", fontFamily: "monospace" }}>{ep.ip_address}</span>
                       </div>
                       <div>
-                        <span style={{ color: "#334155" }}>OS: </span>
-                        <span style={{ color: "#64748b" }}>{ep.os}</span>
+                        <span style={{ color: "var(--text-muted)" }}>OS: </span>
+                        <span style={{ color: "var(--text-muted)" }}>{ep.os}</span>
                       </div>
                       <div>
-                        <span style={{ color: "#334155" }}>User: </span>
+                        <span style={{ color: "var(--text-muted)" }}>User: </span>
                         <span style={{ color: "#60a5fa", fontFamily: "monospace" }}>{ep.username}</span>
                       </div>
                     </div>
@@ -604,7 +604,7 @@ export default function EndpointView({
                       <div style={{ marginTop: 10, display: "flex", flexDirection: "column", gap: 5 }}>
                         {ep.cpu != null && (
                           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                            <span style={{ fontSize: 10, color: "#334155", width: 32, flexShrink: 0 }}>CPU</span>
+                            <span style={{ fontSize: 10, color: "var(--text-muted)", width: 32, flexShrink: 0 }}>CPU</span>
                             <ProgressBar value={ep.cpu} />
                             <span
                               style={{
@@ -623,7 +623,7 @@ export default function EndpointView({
                         )}
                         {ep.memory != null && (
                           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                            <span style={{ fontSize: 10, color: "#334155", width: 32, flexShrink: 0 }}>MEM</span>
+                            <span style={{ fontSize: 10, color: "var(--text-muted)", width: 32, flexShrink: 0 }}>MEM</span>
                             <ProgressBar value={ep.memory} />
                             <span
                               style={{
@@ -648,7 +648,7 @@ export default function EndpointView({
                       style={{
                         marginTop: 10,
                         fontSize: 10,
-                        color: "#334155",
+                        color: "var(--text-muted)",
                         fontFamily: "monospace",
                       }}
                     >
@@ -715,14 +715,14 @@ export default function EndpointView({
                       <div style={{ marginTop: 8, background: "rgba(245,158,11,0.06)", border: "1px solid rgba(245,158,11,0.3)", borderRadius: 7, padding: "6px 8px" }}>
                         <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 5 }}>
                           <span style={{ fontSize: 11 }}>🛡</span>
-                          <span style={{ fontSize: 9, fontWeight: 800, color: "#f59e0b", letterSpacing: 0.8, textTransform: "uppercase", flex: 1 }}>
+                          <span style={{ fontSize: 9, fontWeight: 800, color: "var(--accent-amber)", letterSpacing: 0.8, textTransform: "uppercase", flex: 1 }}>
                             Blocked IPs
                           </span>
                           <span
                             style={{
                               fontSize: 9,
                               fontWeight: 800,
-                              color: "#f59e0b",
+                              color: "var(--accent-amber)",
                               background: "rgba(245,158,11,0.18)",
                               border: "1px solid rgba(245,158,11,0.4)",
                               borderRadius: 10,
@@ -764,7 +764,7 @@ export default function EndpointView({
                           marginTop: 10,
                           fontSize: 10,
                           fontWeight: 700,
-                          color: "#00d4ff",
+                          color: "var(--accent-cyan)",
                           letterSpacing: 0.5,
                           cursor: "pointer",
                           textAlign: "right",
@@ -795,13 +795,13 @@ export default function EndpointView({
             gap: 10,
           }}
         >
-          <span style={{ fontSize: 12, fontWeight: 700, color: "#64748b", letterSpacing: 0.5 }}>
+          <span style={{ fontSize: 12, fontWeight: 700, color: "var(--text-muted)", letterSpacing: 0.5 }}>
             ENDPOINT ALERTS
           </span>
           <span
             style={{
-              background: endpointAlerts.length > 0 ? "#7f1d1d33" : "#1e293b",
-              color: endpointAlerts.length > 0 ? "#fca5a5" : "#475569",
+              background: endpointAlerts.length > 0 ? "#7f1d1d33" : "var(--bg-card)",
+              color: endpointAlerts.length > 0 ? "#fca5a5" : "var(--text-secondary)",
               borderRadius: 10,
               padding: "1px 8px",
               fontSize: 10,
@@ -810,18 +810,18 @@ export default function EndpointView({
           >
             {endpointAlerts.length}
           </span>
-          <span style={{ marginLeft: "auto", fontSize: 10, color: "#334155" }}>last 20</span>
+          <span style={{ marginLeft: "auto", fontSize: 10, color: "var(--text-muted)" }}>last 20</span>
         </div>
 
         {recentAlerts.length === 0 ? (
-          <div style={{ padding: "32px 20px", textAlign: "center", color: "#334155", fontSize: 13 }}>
+          <div style={{ padding: "32px 20px", textAlign: "center", color: "var(--text-muted)", fontSize: 13 }}>
             No endpoint alerts — all endpoints appear normal
           </div>
         ) : (
           <div style={{ overflowX: "auto" }}>
             <table style={{ width: "100%", borderCollapse: "collapse" }}>
               <thead>
-                <tr style={{ background: "#0f172a" }}>
+                <tr style={{ background: "var(--bg-secondary)" }}>
                   {["Time", "Endpoint", "Severity", "Reason"].map((col) => (
                     <th
                       key={col}
@@ -830,10 +830,10 @@ export default function EndpointView({
                         textAlign: "left",
                         fontSize: 10,
                         fontWeight: 700,
-                        color: "#475569",
+                        color: "var(--text-secondary)",
                         letterSpacing: 1,
                         textTransform: "uppercase",
-                        borderBottom: "1px solid #1e293b",
+                        borderBottom: "1px solid var(--border-color)",
                         whiteSpace: "nowrap",
                       }}
                     >
@@ -867,10 +867,10 @@ export default function EndpointView({
                             : alert.severity === "HIGH"
                             ? "rgba(234,88,12,0.05)"
                             : idx % 2 === 0
-                            ? "#1e293b"
-                            : "#192334",
+                            ? "var(--bg-card)"
+                            : "var(--bg-card)",
                           cursor: "pointer",
-                          outline: isSelected ? "1px solid rgba(0,212,255,0.3)" : "none",
+                          outline: isSelected ? "1px solid rgba(47,224,224,0.30)" : "none",
                           transition: "background 0.15s",
                         }}
                       >
@@ -878,7 +878,7 @@ export default function EndpointView({
                           style={{
                             padding: "10px 16px",
                             fontSize: 11,
-                            color: "#475569",
+                            color: "var(--text-secondary)",
                             whiteSpace: "nowrap",
                             fontFamily: "monospace",
                           }}
@@ -918,7 +918,7 @@ export default function EndpointView({
                           style={{
                             padding: "10px 16px",
                             fontSize: 12,
-                            color: "#94a3b8",
+                            color: "var(--text-secondary)",
                             maxWidth: 400,
                           }}
                         >
@@ -945,11 +945,11 @@ export default function EndpointView({
             gap: 10,
           }}
         >
-          <span style={{ fontSize: 12, fontWeight: 700, color: "#64748b", letterSpacing: 0.5 }}>
+          <span style={{ fontSize: 12, fontWeight: 700, color: "var(--text-muted)", letterSpacing: 0.5 }}>
             RESPONSE ACTIONS
           </span>
           {onlineEndpoints.length === 0 && (
-            <span style={{ fontSize: 10, color: "#475569", fontStyle: "italic" }}>
+            <span style={{ fontSize: 10, color: "var(--text-secondary)", fontStyle: "italic" }}>
               No online endpoints available
             </span>
           )}
@@ -964,7 +964,7 @@ export default function EndpointView({
                   display: "block",
                   fontSize: 10,
                   fontWeight: 700,
-                  color: "#475569",
+                  color: "var(--text-secondary)",
                   letterSpacing: 1,
                   textTransform: "uppercase",
                   marginBottom: 6,
@@ -984,9 +984,9 @@ export default function EndpointView({
                   width: "100%",
                   padding: "8px 12px",
                   borderRadius: 8,
-                  border: "1px solid #334155",
-                  background: "#0d1629",
-                  color: "#f1f5f9",
+                  border: "1px solid var(--border-color)",
+                  background: "var(--bg-secondary)",
+                  color: "var(--text-primary)",
                   fontSize: 12,
                   fontFamily: "'Fira Code', monospace",
                   cursor: "pointer",
@@ -1009,8 +1009,8 @@ export default function EndpointView({
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.15 }}
                 style={{
-                  background: "#0d1629",
-                  border: "1px solid #1e293b",
+                  background: "var(--bg-secondary)",
+                  border: "1px solid var(--border-color)",
                   borderRadius: 10,
                   padding: 14,
                   display: "flex",
@@ -1019,7 +1019,7 @@ export default function EndpointView({
                   fontSize: 11,
                 }}
               >
-                <div style={{ color: "#00d4ff", fontWeight: 700, fontSize: 13, marginBottom: 4 }}>
+                <div style={{ color: "var(--accent-cyan)", fontWeight: 700, fontSize: 13, marginBottom: 4 }}>
                   {selectedEndpoint.hostname}
                 </div>
                 {[
@@ -1030,8 +1030,8 @@ export default function EndpointView({
                   { k: "Seen",    v: timeAgo(selectedEndpoint.last_seen) },
                 ].map(({ k, v }) => (
                   <div key={k} style={{ display: "flex", gap: 6 }}>
-                    <span style={{ color: "#334155", width: 40, flexShrink: 0 }}>{k}:</span>
-                    <span style={{ color: "#94a3b8", fontFamily: "monospace" }}>{v}</span>
+                    <span style={{ color: "var(--text-muted)", width: 40, flexShrink: 0 }}>{k}:</span>
+                    <span style={{ color: "var(--text-secondary)", fontFamily: "monospace" }}>{v}</span>
                   </div>
                 ))}
               </motion.div>
@@ -1046,9 +1046,9 @@ export default function EndpointView({
                   padding: "10px 14px",
                   borderRadius: 8,
                   background: "rgba(71,85,105,0.1)",
-                  border: "1px solid #1e293b",
+                  border: "1px solid var(--border-color)",
                   fontSize: 12,
-                  color: "#475569",
+                  color: "var(--text-secondary)",
                   display: "flex",
                   alignItems: "center",
                   gap: 8,
@@ -1084,7 +1084,7 @@ export default function EndpointView({
 
                 let btnBg = "transparent";
                 let btnBorder = `1px solid ${action.color}44`;
-                let btnColor = disabled ? "#334155" : `${action.color}cc`;
+                let btnColor = disabled ? "var(--text-muted)" : `${action.color}cc`;
                 let btnLabel: React.ReactNode = action.label;
 
                 if (isInFlight) {
@@ -1169,8 +1169,8 @@ export default function EndpointView({
                   exit={{ opacity: 0, height: 0 }}
                   transition={{ duration: 0.15 }}
                   style={{
-                    background: "#0d1629",
-                    border: `1px solid ${ACTIONS.find((a) => a.id === activeAction)?.color ?? "#334155"}44`,
+                    background: "var(--bg-secondary)",
+                    border: `1px solid ${ACTIONS.find((a) => a.id === activeAction)?.color ?? "var(--text-muted)"}44`,
                     borderRadius: 10,
                     padding: 14,
                     overflow: "hidden",
@@ -1180,7 +1180,7 @@ export default function EndpointView({
                     const action = ACTIONS.find((a) => a.id === activeAction)!;
                     return (
                       <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                        <div style={{ fontSize: 11, color: "#64748b", fontWeight: 700 }}>
+                        <div style={{ fontSize: 11, color: "var(--text-muted)", fontWeight: 700 }}>
                           {action.label.toUpperCase()} — {selectedEndpoint?.hostname ?? selectedEndpointId}
                         </div>
 
@@ -1231,9 +1231,9 @@ export default function EndpointView({
                                 width: "100%",
                                 padding: "8px 12px",
                                 borderRadius: 8,
-                                border: "1px solid #334155",
-                                background: isCurrentInFlight ? "#0a1120" : "#0a1120",
-                                color: isCurrentInFlight ? "#334155" : "#f1f5f9",
+                                border: "1px solid var(--border-color)",
+                                background: isCurrentInFlight ? "var(--bg-primary)" : "var(--bg-primary)",
+                                color: isCurrentInFlight ? "var(--text-muted)" : "var(--text-primary)",
                                 fontSize: 12,
                                 fontFamily: "'Fira Code', monospace",
                                 outline: "none",
@@ -1277,9 +1277,9 @@ export default function EndpointView({
                             style={{
                               padding: "7px 14px",
                               borderRadius: 8,
-                              border: "1px solid #334155",
+                              border: "1px solid var(--border-color)",
                               background: "transparent",
-                              color: "#475569",
+                              color: "var(--text-secondary)",
                               fontWeight: 700,
                               fontSize: 11,
                               cursor: "pointer",
@@ -1299,12 +1299,12 @@ export default function EndpointView({
         </div>
 
         {/* Response History — inside Section 3, above Command History */}
-        <div style={{ borderTop: "1px solid #1e293b", margin: "0 20px", paddingTop: 16, paddingBottom: 16 }}>
-          <div style={{ fontSize: 10, fontWeight: 700, color: "#334155", letterSpacing: 1.2, textTransform: "uppercase", marginBottom: 10 }}>
+        <div style={{ borderTop: "1px solid var(--border-color)", margin: "0 20px", paddingTop: 16, paddingBottom: 16 }}>
+          <div style={{ fontSize: 10, fontWeight: 700, color: "var(--text-muted)", letterSpacing: 1.2, textTransform: "uppercase", marginBottom: 10 }}>
             Response Plans
           </div>
           {responsePlans.length === 0 ? (
-            <div style={{ color: "#334155", fontSize: 12 }}>No response plans generated this session</div>
+            <div style={{ color: "var(--text-muted)", fontSize: 12 }}>No response plans generated this session</div>
           ) : (
             <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
               {responsePlans
@@ -1320,8 +1320,8 @@ export default function EndpointView({
                         alignItems: "center",
                         gap: 10,
                         padding: "7px 10px",
-                        background: "#0d1629",
-                        border: "1px solid #1e293b",
+                        background: "var(--bg-secondary)",
+                        border: "1px solid var(--border-color)",
                         borderRadius: 7,
                         fontSize: 11,
                         cursor: "pointer",
@@ -1337,7 +1337,7 @@ export default function EndpointView({
                       <span style={{ background: `${sevColor}22`, color: sevColor, border: `1px solid ${sevColor}44`, borderRadius: 4, padding: "1px 6px", fontSize: 9, fontWeight: 700 }}>
                         {p.severity}
                       </span>
-                      <span style={{ color: "#334155", marginLeft: "auto", fontSize: 9 }}>
+                      <span style={{ color: "var(--text-muted)", marginLeft: "auto", fontSize: 9 }}>
                         {p.created_at ? fmtTime(p.created_at) : "—"}
                       </span>
                     </div>
@@ -1350,7 +1350,7 @@ export default function EndpointView({
         {/* Command History */}
         <div
           style={{
-            borderTop: "1px solid #1e293b",
+            borderTop: "1px solid var(--border-color)",
             margin: "0 20px",
             paddingTop: 16,
             paddingBottom: 20,
@@ -1360,7 +1360,7 @@ export default function EndpointView({
             style={{
               fontSize: 10,
               fontWeight: 700,
-              color: "#334155",
+              color: "var(--text-muted)",
               letterSpacing: 1.2,
               textTransform: "uppercase",
               marginBottom: 10,
@@ -1369,7 +1369,7 @@ export default function EndpointView({
             Command History (last 10)
           </div>
           {recentResults.length === 0 ? (
-            <div style={{ color: "#334155", fontSize: 12 }}>No commands issued this session</div>
+            <div style={{ color: "var(--text-muted)", fontSize: 12 }}>No commands issued this session</div>
           ) : (
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
               <AnimatePresence initial={false}>
@@ -1445,7 +1445,7 @@ export default function EndpointView({
                           {badgeText}
                         </span>
                         {/* Action label */}
-                        <span style={{ color: "#94a3b8", fontWeight: 700, fontSize: 10, letterSpacing: 0.5, flexShrink: 0 }}>
+                        <span style={{ color: "var(--text-secondary)", fontWeight: 700, fontSize: 10, letterSpacing: 0.5, flexShrink: 0 }}>
                           {actionLabel}
                         </span>
                         {/* Endpoint hostname */}
@@ -1457,18 +1457,18 @@ export default function EndpointView({
                         </span>
                         {/* Target (if available) */}
                         {r.target && (
-                          <span style={{ color: "#f59e0b", fontFamily: "monospace", fontSize: 10, flexShrink: 0 }}>
+                          <span style={{ color: "var(--accent-amber)", fontFamily: "monospace", fontSize: 10, flexShrink: 0 }}>
                             {r.target}
                           </span>
                         )}
                         {/* Expand indicator */}
                         {resultDetail && (
-                          <span style={{ color: "#334155", marginLeft: "auto", fontSize: 10, flexShrink: 0 }}>
+                          <span style={{ color: "var(--text-muted)", marginLeft: "auto", fontSize: 10, flexShrink: 0 }}>
                             {isExpanded ? "▲" : "▼"}
                           </span>
                         )}
                         {/* Command ID */}
-                        <span style={{ color: "#1e293b", fontFamily: "monospace", fontSize: 9, flexShrink: 0 }}>
+                        <span style={{ color: "var(--bg-card)", fontFamily: "monospace", fontSize: 9, flexShrink: 0 }}>
                           #{r.command_id?.slice(-6) ?? ""}
                         </span>
                       </div>
@@ -1488,7 +1488,7 @@ export default function EndpointView({
                               borderRadius: "0 0 7px 7px",
                               padding: "8px 10px",
                               fontSize: 11,
-                              color: "#64748b",
+                              color: "var(--text-muted)",
                               fontFamily: "monospace",
                               overflow: "hidden",
                             }}
@@ -1517,13 +1517,13 @@ export default function EndpointView({
             gap: 10,
           }}
         >
-          <span style={{ fontSize: 12, fontWeight: 700, color: "#64748b", letterSpacing: 0.5 }}>
+          <span style={{ fontSize: 12, fontWeight: 700, color: "var(--text-muted)", letterSpacing: 0.5 }}>
             ACTIVE THREATS
           </span>
           <span
             style={{
-              background: responsePlans.length > 0 ? "rgba(220,38,38,0.15)" : "#1e293b",
-              color: responsePlans.length > 0 ? "#fca5a5" : "#475569",
+              background: responsePlans.length > 0 ? "rgba(220,38,38,0.15)" : "var(--bg-card)",
+              color: responsePlans.length > 0 ? "#fca5a5" : "var(--text-secondary)",
               borderRadius: 10,
               padding: "1px 8px",
               fontSize: 10,
@@ -1533,21 +1533,21 @@ export default function EndpointView({
             {responsePlans.length}
           </span>
           {selectedEndpointId && (
-            <span style={{ marginLeft: "auto", fontSize: 10, color: "#334155" }}>
+            <span style={{ marginLeft: "auto", fontSize: 10, color: "var(--text-muted)" }}>
               filtered to selected endpoint
             </span>
           )}
         </div>
 
         {responsePlans.length === 0 ? (
-          <div style={{ padding: "32px 20px", textAlign: "center", color: "#334155", fontSize: 13 }}>
+          <div style={{ padding: "32px 20px", textAlign: "center", color: "var(--text-muted)", fontSize: 13 }}>
             No active response plans — all endpoints appear normal
           </div>
         ) : (
           <div style={{ overflowX: "auto" }}>
             <table style={{ width: "100%", borderCollapse: "collapse" }}>
               <thead>
-                <tr style={{ background: "#0f172a" }}>
+                <tr style={{ background: "var(--bg-secondary)" }}>
                   {["Plan ID", "Attack Type", "Domain", "Risk Level", "MITRE", "Score", "Status", "Created", "View", ...(onInvestigateIncident ? ["Investigate"] : [])].map((col) => (
                     <th
                       key={col}
@@ -1556,10 +1556,10 @@ export default function EndpointView({
                         textAlign: "left",
                         fontSize: 10,
                         fontWeight: 700,
-                        color: "#475569",
+                        color: "var(--text-secondary)",
                         letterSpacing: 1,
                         textTransform: "uppercase",
-                        borderBottom: "1px solid #1e293b",
+                        borderBottom: "1px solid var(--border-color)",
                         whiteSpace: "nowrap",
                       }}
                     >
@@ -1588,7 +1588,7 @@ export default function EndpointView({
                         transition={{ duration: 0.15 }}
                         style={{
                           borderBottom: "1px solid #0a1120",
-                          background: idx % 2 === 0 ? "#1e293b" : "#192334",
+                          background: idx % 2 === 0 ? "var(--bg-card)" : "var(--bg-card)",
                         }}
                       >
                         <td
@@ -1698,15 +1698,15 @@ export default function EndpointView({
                                 label: "CONTAINED",
                               },
                               PARTIAL: {
-                                color: "#f59e0b",
+                                color: "var(--accent-amber)",
                                 bg: "rgba(245,158,11,0.1)",
                                 border: "rgba(245,158,11,0.35)",
                                 label: "PARTIAL",
                               },
                               EXECUTING: {
-                                color: "#00d4ff",
-                                bg: "rgba(0,212,255,0.1)",
-                                border: "rgba(0,212,255,0.35)",
+                                color: "var(--accent-cyan)",
+                                bg: "var(--border-color)",
+                                border: "rgba(47,224,224,0.35)",
                                 label: (
                                   <span style={{ display: "flex", alignItems: "center", gap: 5 }}>
                                     <span style={{ display: "inline-block", width: 8, height: 8, border: "1.5px solid #00d4ff", borderTopColor: "transparent", borderRadius: "50%", animation: "xdr-spin 0.7s linear infinite" }} />
@@ -1715,7 +1715,7 @@ export default function EndpointView({
                                 ),
                               },
                               OPEN: {
-                                color: "#64748b",
+                                color: "var(--text-muted)",
                                 bg: "rgba(100,116,139,0.08)",
                                 border: "rgba(100,116,139,0.25)",
                                 label: "OPEN",
@@ -1745,7 +1745,7 @@ export default function EndpointView({
                           style={{
                             padding: "10px 14px",
                             fontSize: 11,
-                            color: "#475569",
+                            color: "var(--text-secondary)",
                             whiteSpace: "nowrap",
                             fontFamily: "monospace",
                           }}
@@ -1758,9 +1758,9 @@ export default function EndpointView({
                             style={{
                               padding: "5px 12px",
                               borderRadius: 6,
-                              border: "1px solid rgba(0,212,255,0.35)",
+                              border: "1px solid rgba(47,224,224,0.35)",
                               background: "rgba(0,212,255,0.07)",
-                              color: "#00d4ff",
+                              color: "var(--accent-cyan)",
                               fontWeight: 700,
                               fontSize: 10,
                               letterSpacing: 0.5,
@@ -1816,13 +1816,13 @@ export default function EndpointView({
             gap: 10,
           }}
         >
-          <span style={{ fontSize: 12, fontWeight: 700, color: "#64748b", letterSpacing: 0.5 }}>
+          <span style={{ fontSize: 12, fontWeight: 700, color: "var(--text-muted)", letterSpacing: 0.5 }}>
             INCIDENT REPORTS
           </span>
           <span
             style={{
-              background: incidentReports.length > 0 ? "rgba(139,92,246,0.15)" : "#1e293b",
-              color: incidentReports.length > 0 ? "#c4b5fd" : "#475569",
+              background: incidentReports.length > 0 ? "rgba(139,92,246,0.15)" : "var(--bg-card)",
+              color: incidentReports.length > 0 ? "#c4b5fd" : "var(--text-secondary)",
               borderRadius: 10,
               padding: "1px 8px",
               fontSize: 10,
@@ -1834,18 +1834,18 @@ export default function EndpointView({
         </div>
 
         {incidentReports.length === 0 ? (
-          <div style={{ padding: "32px 20px", textAlign: "center", color: "#334155", fontSize: 13 }}>
+          <div style={{ padding: "32px 20px", textAlign: "center", color: "var(--text-muted)", fontSize: 13 }}>
             No incident reports generated yet — generate a report from a response plan to see it here.
           </div>
         ) : (
           <div style={{ overflowX: "auto" }}>
             {selectedEndpointId && incidentReports.some(r => r.endpoint_id !== selectedEndpointId) && (
-              <div style={{ padding: "6px 14px", fontSize: 10, color: "#475569", background: "rgba(0,212,255,0.04)", borderBottom: "1px solid #1e293b", display: "flex", alignItems: "center", gap: 6 }}>
-                <span style={{ color: "#00d4ff" }}>ℹ</span>
+              <div style={{ padding: "6px 14px", fontSize: 10, color: "var(--text-secondary)", background: "rgba(0,212,255,0.04)", borderBottom: "1px solid var(--border-color)", display: "flex", alignItems: "center", gap: 6 }}>
+                <span style={{ color: "var(--accent-cyan)" }}>ℹ</span>
                 Showing all reports across all endpoints.
                 <button
                   onClick={() => {}}
-                  style={{ marginLeft: "auto", fontSize: 9, color: "#334155", background: "transparent", border: "none", cursor: "default" }}
+                  style={{ marginLeft: "auto", fontSize: 9, color: "var(--text-muted)", background: "transparent", border: "none", cursor: "default" }}
                 >
                   {incidentReports.length} total
                 </button>
@@ -1853,7 +1853,7 @@ export default function EndpointView({
             )}
             <table style={{ width: "100%", borderCollapse: "collapse" }}>
               <thead>
-                <tr style={{ background: "#0f172a" }}>
+                <tr style={{ background: "var(--bg-secondary)" }}>
                   {["Incident ID", "Endpoint", "Attack Type", "Severity", "Generated By", "Date", "Download", "Investigate"].map((col) => (
                     <th
                       key={col}
@@ -1862,10 +1862,10 @@ export default function EndpointView({
                         textAlign: "left",
                         fontSize: 10,
                         fontWeight: 700,
-                        color: "#475569",
+                        color: "var(--text-secondary)",
                         letterSpacing: 1,
                         textTransform: "uppercase",
-                        borderBottom: "1px solid #1e293b",
+                        borderBottom: "1px solid var(--border-color)",
                         whiteSpace: "nowrap",
                       }}
                     >
@@ -1885,7 +1885,7 @@ export default function EndpointView({
                       transition={{ duration: 0.15 }}
                       style={{
                         borderBottom: "1px solid #0a1120",
-                        background: idx % 2 === 0 ? "#1e293b" : "#192334",
+                        background: idx % 2 === 0 ? "var(--bg-card)" : "var(--bg-card)",
                       }}
                     >
                       <td
@@ -1946,7 +1946,7 @@ export default function EndpointView({
                         style={{
                           padding: "10px 14px",
                           fontSize: 11,
-                          color: "#64748b",
+                          color: "var(--text-muted)",
                           whiteSpace: "nowrap",
                         }}
                       >
@@ -1956,7 +1956,7 @@ export default function EndpointView({
                         style={{
                           padding: "10px 14px",
                           fontSize: 11,
-                          color: "#475569",
+                          color: "var(--text-secondary)",
                           whiteSpace: "nowrap",
                           fontFamily: "monospace",
                         }}
@@ -1965,9 +1965,9 @@ export default function EndpointView({
                       </td>
                       <td style={{ padding: "10px 14px" }}>
                         {report.status === "generating" ? (
-                          <span style={{ fontSize: 11, color: "#475569", fontStyle: "italic" }}>Generating...</span>
+                          <span style={{ fontSize: 11, color: "var(--text-secondary)", fontStyle: "italic" }}>Generating...</span>
                         ) : userRole === "viewer" ? (
-                          <span style={{ fontSize: 11, color: "#475569" }}>Summary only</span>
+                          <span style={{ fontSize: 11, color: "var(--text-secondary)" }}>Summary only</span>
                         ) : (
                           <button
                             onClick={async () => {
@@ -2023,9 +2023,9 @@ export default function EndpointView({
                             style={{
                               padding: "5px 12px",
                               borderRadius: 6,
-                              border: "1px solid rgba(0,212,255,0.35)",
+                              border: "1px solid rgba(47,224,224,0.35)",
                               background: "rgba(0,212,255,0.07)",
-                              color: "#00d4ff",
+                              color: "var(--accent-cyan)",
                               fontWeight: 700,
                               fontSize: 10,
                               letterSpacing: 0.5,

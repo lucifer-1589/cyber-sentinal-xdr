@@ -3,6 +3,7 @@ import ReactECharts from "echarts-for-react";
 import SeverityBadge from "../shared/SeverityBadge";
 import LiveIndicator from "../shared/LiveIndicator";
 import { UserAnomalyRow, UserBehaviorSummary, SEVERITY_COLOUR, fmtTime } from "../shared/types";
+import { useThemeContext } from "../../context/ThemeContext";
 
 type TimeRange = "1h" | "6h" | "24h" | "all";
 
@@ -28,10 +29,10 @@ function Pill({
       style={{
         padding: "4px 12px",
         borderRadius: 20,
-        border: active ? `1px solid ${accent}` : "1px solid #1e293b",
+        border: active ? `1px solid ${accent}` : "1px solid var(--border-color)",
         cursor: "pointer",
-        background: active ? `${accent}1a` : "#0f172a",
-        color: active ? accent : "#475569",
+        background: active ? `${accent}1a` : "var(--bg-secondary)",
+        color: active ? accent : "var(--text-secondary)",
         fontWeight: active ? 700 : 400,
         fontSize: 11,
         transition: "all 0.15s",
@@ -54,6 +55,7 @@ export default function UserBehaviorView({
   userSummary,
   isMonitoring,
 }: UserBehaviorViewProps) {
+  const { colors } = useThemeContext();
   const [filter, setFilter] = useState<"ALL" | "ANOMALY" | "NORMAL">("ALL");
   const [pulse, setPulse] = useState(false);
   const prevCountRef = useRef(0);
@@ -102,9 +104,9 @@ export default function UserBehaviorView({
     backgroundColor: "transparent",
     tooltip: {
       trigger: "item",
-      backgroundColor: "#1e293b",
-      borderColor: "#334155",
-      textStyle: { color: "#f1f5f9", fontSize: 12 },
+      backgroundColor: colors.bgCard,
+      borderColor: colors.borderColor,
+      textStyle: { color: "var(--text-primary)", fontSize: 12 },
     },
     series: [
       {
@@ -113,10 +115,10 @@ export default function UserBehaviorView({
         center: ["50%", "50%"],
         data: [
           { name: "Normal", value: normalCount, itemStyle: { color: "#22c55e" } },
-          { name: "Anomaly", value: anomalyCount, itemStyle: { color: "#ea580c" } },
+          { name: "Anomaly", value: anomalyCount, itemStyle: { color: "var(--accent-amber)" } },
         ],
         label: { show: false },
-        itemStyle: { borderRadius: 4, borderWidth: 2, borderColor: "#0a1120" },
+        itemStyle: { borderRadius: 4, borderWidth: 2, borderColor: "var(--bg-primary)" },
       },
     ],
   };
@@ -127,22 +129,22 @@ export default function UserBehaviorView({
     backgroundColor: "transparent",
     tooltip: {
       trigger: "axis",
-      backgroundColor: "#1e293b",
-      borderColor: "#334155",
-      textStyle: { color: "#f1f5f9", fontSize: 12 },
+      backgroundColor: colors.bgCard,
+      borderColor: colors.borderColor,
+      textStyle: { color: "var(--text-primary)", fontSize: 12 },
     },
     grid: { left: 80, right: 16, top: 8, bottom: 8 },
     xAxis: {
       type: "value",
       max: 100,
-      axisLabel: { color: "#475569", fontSize: 9 },
-      splitLine: { lineStyle: { color: "#1e293b" } },
+      axisLabel: { color: "var(--text-secondary)", fontSize: 9 },
+      splitLine: { lineStyle: { color: colors.borderColor } },
     },
     yAxis: {
       type: "category",
       data: topUsers.map((u) => u.user).reverse(),
-      axisLabel: { color: "#64748b", fontSize: 10, fontFamily: "monospace" },
-      axisLine: { lineStyle: { color: "#1e293b" } },
+      axisLabel: { color: "var(--text-muted)", fontSize: 10, fontFamily: "monospace" },
+      axisLine: { lineStyle: { color: colors.borderColor } },
     },
     series: [
       {
@@ -169,8 +171,8 @@ export default function UserBehaviorView({
   };
 
   const panel: React.CSSProperties = {
-    background: "linear-gradient(135deg, #1e293b 0%, #162032 100%)",
-    border: "1px solid #1e293b",
+    background: "var(--bg-card)",
+    border: "1px solid var(--border-color)",
     borderRadius: 14,
   };
 
@@ -184,7 +186,7 @@ export default function UserBehaviorView({
               margin: 0,
               fontSize: 20,
               fontWeight: 800,
-              color: "#f1f5f9",
+              color: "var(--text-primary)",
               letterSpacing: -0.5,
               display: "flex",
               alignItems: "center",
@@ -209,7 +211,7 @@ export default function UserBehaviorView({
               </span>
             )}
           </h2>
-          <p style={{ margin: "4px 0 0", color: "#475569", fontSize: 13 }}>
+          <p style={{ margin: "4px 0 0", color: "var(--text-secondary)", fontSize: 13 }}>
             One-Class SVM insider threat detection — CERT r4.2 baseline
           </p>
         </div>
@@ -272,13 +274,13 @@ export default function UserBehaviorView({
                   }
                 })()
               : "awaiting first cycle",
-            accent: "#475569",
+            accent: "var(--text-secondary)",
           },
         ].map(({ label, value, sub, accent, glow }) => (
           <div
             key={label}
             style={{
-              background: "linear-gradient(135deg, #1e293b 0%, #162032 100%)",
+              background: "var(--bg-card)",
               border: `1px solid ${accent}33`,
               borderLeft: `4px solid ${accent}`,
               borderRadius: 12,
@@ -289,13 +291,13 @@ export default function UserBehaviorView({
               transition: "box-shadow 0.3s",
             }}
           >
-            <div style={{ color: "#16a34a", fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1.5 }}>
+            <div style={{ color: "var(--accent-green)", fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1.5 }}>
               {label}
             </div>
-            <div style={{ color: "#f1f5f9", fontSize: 26, fontWeight: 800, marginTop: 4, letterSpacing: -0.5 }}>
+            <div style={{ color: accent, fontSize: 26, fontWeight: 800, marginTop: 4, letterSpacing: -0.5 }}>
               {value}
             </div>
-            {sub && <div style={{ color: "#16a34a", fontSize: 11, marginTop: 4 }}>{sub}</div>}
+            {sub && <div style={{ color: "var(--accent-green)", fontSize: 11, marginTop: 4 }}>{sub}</div>}
           </div>
         ))}
       </div>
@@ -304,17 +306,17 @@ export default function UserBehaviorView({
       {userAnomalies.length > 0 && (
         <div style={{ display: "grid", gridTemplateColumns: "160px 1fr", gap: 14 }}>
           <div style={{ ...panel, padding: 16, display: "flex", flexDirection: "column", alignItems: "center" }}>
-            <div style={{ fontSize: 10, fontWeight: 700, color: "#475569", letterSpacing: 1.5, textTransform: "uppercase", marginBottom: 8 }}>
+            <div style={{ fontSize: 10, fontWeight: 700, color: "var(--text-secondary)", letterSpacing: 1.5, textTransform: "uppercase", marginBottom: 8 }}>
               Risk Split
             </div>
             <ReactECharts option={riskChartOption} style={{ height: 120, width: "100%" }} />
             <div style={{ display: "flex", gap: 12, marginTop: 4 }}>
               <span style={{ color: "#22c55e", fontSize: 10, fontWeight: 700 }}>◆ {normalCount} Normal</span>
-              <span style={{ color: "#ea580c", fontSize: 10, fontWeight: 700 }}>◆ {anomalyCount} Flagged</span>
+              <span style={{ color: "var(--accent-amber)", fontSize: 10, fontWeight: 700 }}>◆ {anomalyCount} Flagged</span>
             </div>
           </div>
           <div style={{ ...panel, padding: 16 }}>
-            <div style={{ fontSize: 10, fontWeight: 700, color: "#475569", letterSpacing: 1.5, textTransform: "uppercase", marginBottom: 8 }}>
+            <div style={{ fontSize: 10, fontWeight: 700, color: "var(--text-secondary)", letterSpacing: 1.5, textTransform: "uppercase", marginBottom: 8 }}>
               User Risk Scores
             </div>
             <ReactECharts
@@ -328,8 +330,8 @@ export default function UserBehaviorView({
       {/* Filter bar */}
       <div
         style={{
-          background: "linear-gradient(135deg, #1e293b 0%, #162032 100%)",
-          border: "1px solid #1e293b",
+          background: "var(--bg-card)",
+          border: "1px solid var(--border-color)",
           borderRadius: 12,
           padding: "12px 16px",
           display: "flex",
@@ -341,19 +343,19 @@ export default function UserBehaviorView({
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
           {/* Search */}
           <div style={{ flex: "1 1 220px", position: "relative" }}>
-            <span style={{ position: "absolute", left: 10, top: "50%", transform: "translateY(-50%)", color: "#334155", fontSize: 12, pointerEvents: "none" }}>&#128269;</span>
+            <span style={{ position: "absolute", left: 10, top: "50%", transform: "translateY(-50%)", color: "var(--text-muted)", fontSize: 12, pointerEvents: "none" }}>&#128269;</span>
             <input
               type="text"
               placeholder="Search username, hostname..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              style={{ width: "100%", padding: "6px 10px 6px 30px", borderRadius: 8, border: "1px solid #334155", background: "#0a1120", color: "#e2e8f0", fontSize: 12, outline: "none", boxSizing: "border-box" }}
+              style={{ width: "100%", padding: "6px 10px 6px 30px", borderRadius: 8, border: "1px solid var(--border-color)", background: "var(--bg-primary)", color: "var(--text-primary)", fontSize: 12, outline: "none", boxSizing: "border-box" }}
             />
           </div>
 
           {/* Time range */}
           <div style={{ display: "flex", gap: 4, alignItems: "center" }}>
-            <span style={{ color: "#334155", fontSize: 10, fontWeight: 700, letterSpacing: 1, whiteSpace: "nowrap" }}>TIME:</span>
+            <span style={{ color: "var(--text-muted)", fontSize: 10, fontWeight: 700, letterSpacing: 1, whiteSpace: "nowrap" }}>TIME:</span>
             {(["1h", "6h", "24h", "all"] as TimeRange[]).map((r) => (
               <Pill key={r} label={r === "all" ? "All" : `Last ${r}`} active={timeRange === r} accent="#3b82f6" onClick={() => setTimeRange(r)} />
             ))}
@@ -362,7 +364,7 @@ export default function UserBehaviorView({
 
         {/* Row 2: Anomaly level tabs + count */}
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
-          <span style={{ color: "#334155", fontSize: 10, fontWeight: 700, letterSpacing: 1, whiteSpace: "nowrap" }}>ANOMALY:</span>
+          <span style={{ color: "var(--text-muted)", fontSize: 10, fontWeight: 700, letterSpacing: 1, whiteSpace: "nowrap" }}>ANOMALY:</span>
           {(["ALL", "ANOMALY", "NORMAL"] as const).map((f) => {
             const accents: Record<string, string> = { ALL: "#3b82f6", ANOMALY: "#ea580c", NORMAL: "#22c55e" };
             const rawCounts: Record<string, number> = { ALL: userAnomalies.length, ANOMALY: anomalyCount, NORMAL: normalCount };
@@ -373,10 +375,10 @@ export default function UserBehaviorView({
                 style={{
                   padding: "4px 14px",
                   borderRadius: 20,
-                  border: filter === f ? `1px solid ${accents[f]}` : "1px solid #1e293b",
+                  border: filter === f ? `1px solid ${accents[f]}` : "1px solid var(--border-color)",
                   cursor: "pointer",
-                  background: filter === f ? `${accents[f]}1a` : "#0f172a",
-                  color: filter === f ? accents[f] : "#475569",
+                  background: filter === f ? `${accents[f]}1a` : "var(--bg-secondary)",
+                  color: filter === f ? accents[f] : "var(--text-secondary)",
                   fontWeight: filter === f ? 700 : 400,
                   fontSize: 11,
                   transition: "all 0.15s",
@@ -388,8 +390,8 @@ export default function UserBehaviorView({
                 {f}
                 <span
                   style={{
-                    background: filter === f ? accents[f] : "#334155",
-                    color: filter === f ? "#fff" : "#64748b",
+                    background: filter === f ? accents[f] : "var(--text-muted)",
+                    color: filter === f ? "#fff" : "var(--text-muted)",
                     borderRadius: 10,
                     padding: "0 6px",
                     fontSize: 9,
@@ -402,15 +404,15 @@ export default function UserBehaviorView({
             );
           })}
 
-          <span style={{ marginLeft: "auto", color: "#334155", fontSize: 11, whiteSpace: "nowrap" }}>
+          <span style={{ marginLeft: "auto", color: "var(--text-muted)", fontSize: 11, whiteSpace: "nowrap" }}>
             Showing{" "}
-            <span style={{ color: "#94a3b8", fontWeight: 700 }}>{filteredRows.length}</span>
+            <span style={{ color: "var(--text-secondary)", fontWeight: 700 }}>{filteredRows.length}</span>
             {" of "}
-            <span style={{ color: "#94a3b8", fontWeight: 700 }}>{userAnomalies.length}</span>
+            <span style={{ color: "var(--text-secondary)", fontWeight: 700 }}>{userAnomalies.length}</span>
             {" users"}
           </span>
           {(searchQuery || filter !== "ALL" || timeRange !== "all") && (
-            <button onClick={clearFilters} style={{ padding: "3px 10px", borderRadius: 8, border: "1px solid #334155", background: "transparent", color: "#475569", fontSize: 10, cursor: "pointer", fontWeight: 700 }}>Clear</button>
+            <button onClick={clearFilters} style={{ padding: "3px 10px", borderRadius: 8, border: "1px solid var(--border-color)", background: "transparent", color: "var(--text-secondary)", fontSize: 10, cursor: "pointer", fontWeight: 700 }}>Clear</button>
           )}
         </div>
       </div>
@@ -426,13 +428,13 @@ export default function UserBehaviorView({
             gap: 10,
           }}
         >
-          <span style={{ fontSize: 12, fontWeight: 700, color: "#64748b", letterSpacing: 0.5 }}>
+          <span style={{ fontSize: 12, fontWeight: 700, color: "var(--text-muted)", letterSpacing: 0.5 }}>
             USER BEHAVIOR LOG
           </span>
           <span
             style={{
-              background: "#0f172a",
-              color: "#334155",
+              background: "var(--bg-secondary)",
+              color: "var(--text-muted)",
               borderRadius: 20,
               padding: "2px 10px",
               fontSize: 10,
@@ -443,8 +445,8 @@ export default function UserBehaviorView({
           {anomalyCount > 0 && (
             <span
               style={{
-                background: "#2d1010",
-                color: "#ea580c",
+                background: "rgba(234,88,12,0.10)",
+                color: "var(--accent-amber)",
                 borderRadius: 20,
                 padding: "2px 10px",
                 fontSize: 10,
@@ -460,7 +462,7 @@ export default function UserBehaviorView({
         <div style={{ overflowX: "auto" }}>
           <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}>
             <thead>
-              <tr style={{ background: "#0a1120" }}>
+              <tr style={{ background: "var(--bg-primary)" }}>
                 {(
                 [
                   { label: "User" },
@@ -480,7 +482,7 @@ export default function UserBehaviorView({
                     style={{
                       padding: "10px 14px",
                       textAlign: "left",
-                      color: title ? "#475569" : "#334155",
+                      color: title ? "var(--text-secondary)" : "var(--text-muted)",
                       fontWeight: 700,
                       fontSize: 10,
                       letterSpacing: 0.8,
@@ -497,7 +499,7 @@ export default function UserBehaviorView({
             <tbody>
               {filteredRows.length === 0 ? (
                 <tr>
-                  <td colSpan={9} style={{ padding: 48, textAlign: "center", color: "#334155", fontSize: 13 }}>
+                  <td colSpan={9} style={{ padding: 48, textAlign: "center", color: "var(--text-muted)", fontSize: 13 }}>
                     {userAnomalies.length === 0
                       ? "No user behavior data yet — endpoint agents or Winlogbeat must be sending logs."
                       : `No ${filter.toLowerCase()} users in current view.`}
@@ -518,7 +520,7 @@ export default function UserBehaviorView({
 
                   const rowBg =
                     isMachineAccount
-                      ? idx % 2 === 0 ? "#1a1f2e" : "#161b2a"
+                      ? idx % 2 === 0 ? "var(--bg-secondary)" : "var(--bg-card)"
                       : sev === "CRITICAL"
                       ? "#dc262610"
                       : sev === "HIGH"
@@ -526,8 +528,8 @@ export default function UserBehaviorView({
                       : isAnomaly
                       ? "#d9770609"
                       : idx % 2 === 0
-                      ? "#1e293b"
-                      : "#192334";
+                      ? "var(--bg-card)"
+                      : "var(--bg-card)";
 
                   // Effective username: prefer current_user, then user field
                   const displayUser = row.current_user ?? row.user;
@@ -543,7 +545,7 @@ export default function UserBehaviorView({
                       }}
                     >
                       {/* User column */}
-                      <td style={{ padding: "10px 14px", fontFamily: "monospace", color: "#60a5fa", whiteSpace: "nowrap", fontWeight: 600 }}>
+                      <td style={{ padding: "10px 14px", fontFamily: "monospace", color: "var(--accent-cyan)", whiteSpace: "nowrap", fontWeight: 600 }}>
                         {isAnomaly && !isMachineAccount && (
                           <span
                             style={{
@@ -564,7 +566,7 @@ export default function UserBehaviorView({
                             style={{
                               marginLeft: 6,
                               background: "rgba(100,116,139,0.15)",
-                              color: "#64748b",
+                              color: "var(--text-muted)",
                               border: "1px solid rgba(100,116,139,0.3)",
                               borderRadius: 4,
                               padding: "1px 6px",
@@ -581,7 +583,7 @@ export default function UserBehaviorView({
                             display: "block",
                             fontSize: 10,
                             fontWeight: 400,
-                            color: "#475569",
+                            color: "var(--text-secondary)",
                             fontFamily: "monospace",
                             marginTop: 2,
                           }}>
@@ -591,16 +593,16 @@ export default function UserBehaviorView({
                         {/* SHAP explanation chips */}
                         {row.shap_explanation && row.shap_explanation.length > 0 && (
                           <div style={{ marginTop: 5, display: "flex", flexWrap: "wrap", gap: 3 }}>
-                            <span style={{ fontSize: 9, color: "#334155", fontWeight: 700, letterSpacing: 0.5, marginRight: 2 }}>Reasons:</span>
+                            <span style={{ fontSize: 9, color: "var(--text-muted)", fontWeight: 700, letterSpacing: 0.5, marginRight: 2 }}>Reasons:</span>
                             {row.shap_explanation.slice(0, 3).map((reason, ri) => (
                               <span
                                 key={ri}
                                 style={{
                                   fontSize: 9,
                                   fontFamily: "sans-serif",
-                                  background: "rgba(0,212,255,0.07)",
-                                  color: "#00d4ff",
-                                  border: "1px solid rgba(0,212,255,0.25)",
+                                  background: "var(--accent-cyan-dim)",
+                                  color: "var(--accent-cyan)",
+                                  border: "1px solid var(--border-color-strong)",
                                   borderRadius: 4,
                                   padding: "1px 6px",
                                   fontWeight: 600,
@@ -615,7 +617,7 @@ export default function UserBehaviorView({
                               </span>
                             ))}
                             {row.shap_explanation.length > 3 && (
-                              <span style={{ fontSize: 9, color: "#334155" }}>
+                              <span style={{ fontSize: 9, color: "var(--text-muted)" }}>
                                 +{row.shap_explanation.length - 3}
                               </span>
                             )}
@@ -628,9 +630,9 @@ export default function UserBehaviorView({
                         {isEndpoint ? (
                           <span
                             style={{
-                              background: "rgba(0,212,255,0.1)",
-                              color: "#00d4ff",
-                              border: "1px solid rgba(0,212,255,0.25)",
+                              background: "var(--border-color)",
+                              color: "var(--accent-cyan)",
+                              border: "1px solid var(--border-color-strong)",
                               borderRadius: 4,
                               padding: "2px 7px",
                               fontSize: 9,
@@ -665,7 +667,7 @@ export default function UserBehaviorView({
                             style={{
                               flex: 1,
                               height: 6,
-                              background: "#0f172a",
+                              background: "var(--bg-secondary)",
                               borderRadius: 3,
                               overflow: "hidden",
                               minWidth: 60,
@@ -732,17 +734,17 @@ export default function UserBehaviorView({
 
                       {/* Severity */}
                       <td style={{ padding: "10px 14px" }}>
-                        {sev ? <SeverityBadge severity={sev} size="sm" /> : <span style={{ color: "#334155" }}>—</span>}
+                        {sev ? <SeverityBadge severity={sev} size="sm" /> : <span style={{ color: "var(--text-muted)" }}>—</span>}
                       </td>
 
                       {/* Sessions (endpoint) or login count (Winlogbeat) */}
-                      <td style={{ padding: "10px 14px", textAlign: "right", color: "#94a3b8", fontFamily: "monospace" }}>
+                      <td style={{ padding: "10px 14px", textAlign: "right", color: "var(--text-secondary)", fontFamily: "monospace" }}>
                         {isEndpoint
                           ? (row.concurrent_sessions != null
-                              ? <span style={{ color: (row.concurrent_sessions ?? 0) > 1 ? "#f59e0b" : "#94a3b8", fontWeight: (row.concurrent_sessions ?? 0) > 1 ? 700 : 400 }}>
+                              ? <span style={{ color: (row.concurrent_sessions ?? 0) > 1 ? "#f59e0b" : "var(--text-secondary)", fontWeight: (row.concurrent_sessions ?? 0) > 1 ? 700 : 400 }}>
                                   {row.concurrent_sessions}
                                 </span>
-                              : <span style={{ color: "#334155" }}>—</span>
+                              : <span style={{ color: "var(--text-muted)" }}>—</span>
                             )
                           : (row.total_logins ?? 0)}
                       </td>
@@ -752,12 +754,12 @@ export default function UserBehaviorView({
                         {isEndpoint
                           ? (row.unusual_hour != null
                               ? (row.unusual_hour >= 1.0
-                                  ? <span style={{ background: "rgba(245,158,11,0.12)", color: "#f59e0b", border: "1px solid rgba(245,158,11,0.3)", borderRadius: 4, padding: "2px 8px", fontSize: 10, fontWeight: 700 }}>YES</span>
+                                  ? <span style={{ background: "rgba(245,158,11,0.12)", color: "var(--accent-amber)", border: "1px solid rgba(245,158,11,0.3)", borderRadius: 4, padding: "2px 8px", fontSize: 10, fontWeight: 700 }}>YES</span>
                                   : <span style={{ background: "rgba(34,197,94,0.08)", color: "#22c55e", border: "1px solid rgba(34,197,94,0.2)", borderRadius: 4, padding: "2px 8px", fontSize: 10, fontWeight: 700 }}>NO</span>
                                 )
-                              : <span style={{ color: "#334155" }}>—</span>
+                              : <span style={{ color: "var(--text-muted)" }}>—</span>
                             )
-                          : <span style={{ color: (row.after_hours_logins ?? 0) > 0 ? "#f59e0b" : "#475569", fontWeight: (row.after_hours_logins ?? 0) > 0 ? 700 : 400 }}>
+                          : <span style={{ color: (row.after_hours_logins ?? 0) > 0 ? "#f59e0b" : "var(--text-secondary)", fontWeight: (row.after_hours_logins ?? 0) > 0 ? 700 : 400 }}>
                               {row.after_hours_logins ?? 0}
                             </span>
                         }
@@ -771,16 +773,16 @@ export default function UserBehaviorView({
                                   ? <span style={{ background: "rgba(239,68,68,0.1)", color: "#ef4444", border: "1px solid rgba(239,68,68,0.3)", borderRadius: 4, padding: "2px 8px", fontSize: 10, fontWeight: 700 }}>YES</span>
                                   : <span style={{ background: "rgba(34,197,94,0.08)", color: "#22c55e", border: "1px solid rgba(34,197,94,0.2)", borderRadius: 4, padding: "2px 8px", fontSize: 10, fontWeight: 700 }}>NO</span>
                                 )
-                              : <span style={{ color: "#334155" }}>—</span>
+                              : <span style={{ color: "var(--text-muted)" }}>—</span>
                             )
-                          : <span style={{ color: (row.usb_connects ?? 0) > 0 ? "#ea580c" : "#475569", fontWeight: (row.usb_connects ?? 0) > 0 ? 700 : 400 }}>
+                          : <span style={{ color: (row.usb_connects ?? 0) > 0 ? "#ea580c" : "var(--text-secondary)", fontWeight: (row.usb_connects ?? 0) > 0 ? 700 : 400 }}>
                               {row.usb_connects ?? 0}
                             </span>
                         }
                       </td>
 
                       {/* Timestamp */}
-                      <td style={{ padding: "10px 14px", color: "#475569", whiteSpace: "nowrap" }}>
+                      <td style={{ padding: "10px 14px", color: "var(--text-secondary)", whiteSpace: "nowrap" }}>
                         {row.ts ? fmtTime(row.ts) : "—"}
                       </td>
                     </tr>

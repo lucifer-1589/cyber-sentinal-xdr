@@ -1,12 +1,6 @@
 /*
  * attack-graph.module.css
- * CSS Module — converted from attack-graph.css
- * Colors mapped to global.css CSS variables / theme tokens
- * --color-primary  : #00d4ff  (cyan)
- * --color-bg       : #050b18
- * --color-danger   : #ff3366  (red)
- * --color-success  : #00ff88  (green)
- * --color-warning  : #ffaa00  (amber)
+ * CSS Module — uses theme.css CSS custom properties for theming.
  */
 
 /* ========== Canvas wrapper ========== */
@@ -24,12 +18,12 @@
   position: absolute;
   bottom: 14px;
   left: 14px;
-  background: rgba(10, 17, 32, 0.85);
-  border: 1px solid #1e293b;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
   border-radius: 6px;
   padding: 5px 10px;
   font-size: 10px;
-  color: #64748b;
+  color: var(--text-muted);
   backdrop-filter: blur(4px);
   font-family: 'Fira Code', 'SF Mono', ui-monospace, monospace;
 }
@@ -37,14 +31,14 @@
 /* ========== Graph area wrapper ========== */
 .graphArea {
   background:
-    radial-gradient(ellipse 60% 50% at 30% 20%, rgba(0, 212, 255, 0.06), transparent 60%),
-    radial-gradient(ellipse 50% 40% at 80% 90%, rgba(220, 38, 38, 0.05), transparent 60%),
-    linear-gradient(135deg, #0a1120, #050b18);
-  border: 1px solid rgba(0, 212, 255, 0.18);
+    radial-gradient(ellipse 60% 50% at 30% 20%, rgba(47, 224, 224, 0.05), transparent 60%),
+    radial-gradient(ellipse 50% 40% at 80% 90%, rgba(220, 38, 38, 0.04), transparent 60%),
+    var(--bg-primary);
+  border: 1px solid var(--border-color-strong);
   border-radius: 14px;
   position: relative;
   overflow: hidden;
-  box-shadow: 0 0 40px rgba(0, 212, 255, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  box-shadow: var(--shadow-glow-cyan), inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
 .graphArea::before {
@@ -52,8 +46,8 @@
   position: absolute;
   inset: 0;
   background-image:
-    linear-gradient(rgba(0, 212, 255, 0.04) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(0, 212, 255, 0.04) 1px, transparent 1px);
+    linear-gradient(var(--accent-cyan-dim) 1px, transparent 1px),
+    linear-gradient(90deg, var(--accent-cyan-dim) 1px, transparent 1px);
   background-size: 32px 32px;
   pointer-events: none;
 }
@@ -84,11 +78,11 @@
   position: absolute;
   min-width: 240px;
   max-width: 280px;
-  background: rgba(10, 17, 32, 0.96);
+  background: var(--modal-bg);
   border: 1px solid;
   border-radius: 10px;
   backdrop-filter: blur(8px);
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6), 0 0 24px rgba(0, 212, 255, 0.15);
+  box-shadow: var(--shadow-lg), var(--shadow-glow-cyan);
   z-index: 100;
   pointer-events: none;
   font-size: 11px;
@@ -100,7 +94,7 @@
   justify-content: space-between;
   align-items: center;
   padding: 8px 12px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  border-bottom: 1px solid var(--border-color);
 }
 
 .tooltipType {
@@ -129,7 +123,7 @@
 .tooltipLabel {
   font-size: 14px;
   font-weight: 800;
-  color: #f1f5f9;
+  color: var(--text-primary);
   letter-spacing: -0.3px;
 }
 
@@ -138,20 +132,20 @@
   grid-template-columns: auto 1fr;
   gap: 4px 10px;
   font-size: 10px;
-  color: #94a3b8;
+  color: var(--text-secondary);
   align-items: baseline;
 }
 
 .tooltipGrid > span:nth-child(odd) {
   font-family: 'Fira Code', 'SF Mono', ui-monospace, monospace;
   font-size: 9px;
-  color: #475569;
+  color: var(--text-muted);
   text-transform: uppercase;
   letter-spacing: 0.8px;
 }
 
 .tooltipGrid > span:nth-child(even) {
-  color: #cbd5e1;
+  color: var(--text-primary);
 }
 
 .trunc {
@@ -175,13 +169,13 @@
   font-size: 8px;
   font-weight: 700;
   letter-spacing: 1px;
-  color: #475569;
+  color: var(--text-muted);
 }
 
 .tooltipRiskBar {
   flex: 1;
   height: 5px;
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--border-color);
   border-radius: 3px;
   overflow: hidden;
 }
@@ -203,11 +197,11 @@
   font-size: 9px;
   font-weight: 700;
   letter-spacing: 1.2px;
-  color: var(--color-primary);
+  color: var(--accent-cyan);
   text-align: center;
   margin-top: 4px;
   padding-top: 8px;
-  border-top: 1px dashed rgba(255, 255, 255, 0.06);
+  border-top: 1px dashed var(--border-color);
 }
 
 /* ========== Side panel (NodeDetailPanel) ========== */
@@ -217,12 +211,12 @@
   right: 14px;
   bottom: 14px;
   width: 430px;
-  background: linear-gradient(135deg, rgba(13, 22, 41, 0.98), rgba(10, 17, 32, 0.98));
-  border: 1px solid rgba(0, 212, 255, 0.25);
+  background: var(--modal-bg);
+  border: 1px solid var(--border-color-strong);
   border-radius: 14px;
   display: flex;
   flex-direction: column;
-  box-shadow: 0 12px 48px rgba(0, 0, 0, 0.7), 0 0 32px rgba(0, 212, 255, 0.12);
+  box-shadow: var(--shadow-lg), var(--shadow-glow-cyan);
   backdrop-filter: blur(12px);
   z-index: 50;
   animation: panelSlideIn 0.3s cubic-bezier(0.4, 0, 0.2, 1);
@@ -236,7 +230,7 @@
 
 .panelHead {
   padding: 18px 20px;
-  border-bottom: 1px solid;
+  border-bottom: 1px solid var(--border-color);
 }
 
 .panelHeadRow {
@@ -274,7 +268,7 @@
 .panelTitle {
   font-size: 18px;
   font-weight: 800;
-  color: #f1f5f9;
+  color: var(--text-primary);
   letter-spacing: -0.3px;
   margin-top: 2px;
   overflow: hidden;
@@ -284,8 +278,8 @@
 
 .panelClose {
   background: transparent;
-  border: 1px solid #334155;
-  color: #94a3b8;
+  border: 1px solid var(--border-color);
+  color: var(--text-secondary);
   width: 28px;
   height: 28px;
   border-radius: 6px;
@@ -311,9 +305,9 @@
 }
 
 .metaChip {
-  background: rgba(0, 212, 255, 0.08);
-  border: 1px solid rgba(0, 212, 255, 0.25);
-  color: #67e8f9;
+  background: var(--accent-cyan-dim);
+  border: 1px solid var(--border-color-strong);
+  color: var(--accent-cyan);
   padding: 3px 8px;
   border-radius: 5px;
   font-size: 10px;
@@ -334,16 +328,16 @@
   font-size: 9px;
   font-weight: 700;
   letter-spacing: 1.5px;
-  color: #475569;
+  color: var(--text-muted);
 }
 
 .panelRiskBar {
   flex: 1;
   height: 8px;
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--border-color);
   border-radius: 4px;
   overflow: hidden;
-  border: 1px solid #1e293b;
+  border: 1px solid var(--border-color);
 }
 
 .panelRiskFill {
@@ -361,8 +355,8 @@
 /* ========== Panel tabs ========== */
 .panelTabs {
   display: flex;
-  border-bottom: 1px solid #1e293b;
-  background: rgba(10, 17, 32, 0.4);
+  border-bottom: 1px solid var(--border-color);
+  background: var(--bg-secondary);
 }
 
 .panelTab {
@@ -370,7 +364,7 @@
   background: transparent;
   border: none;
   padding: 12px 8px;
-  color: #64748b;
+  color: var(--text-muted);
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 1px;
@@ -382,14 +376,13 @@
 }
 
 .panelTab:hover {
-  color: #cbd5e1;
-  background: rgba(0, 212, 255, 0.04);
+  color: var(--text-primary);
+  background: var(--accent-cyan-dim);
 }
 
 .panelTabActive {
-  color: var(--color-primary);
-  border-bottom-color: var(--color-primary);
-  text-shadow: 0 0 6px rgba(0, 212, 255, 0.5);
+  color: var(--accent-cyan);
+  border-bottom-color: var(--accent-cyan);
 }
 
 .panelBody {
@@ -403,7 +396,7 @@
 }
 
 .panelBody::-webkit-scrollbar-thumb {
-  background: #1e293b;
+  background: var(--scrollbar-thumb);
   border-radius: 3px;
 }
 
@@ -419,7 +412,7 @@
   font-size: 9px;
   font-weight: 700;
   letter-spacing: 1.5px;
-  color: #475569;
+  color: var(--text-muted);
   margin-bottom: 4px;
 }
 
@@ -429,12 +422,12 @@
   gap: 10px;
   align-items: center;
   padding: 6px 0;
-  border-bottom: 1px dashed rgba(255, 255, 255, 0.05);
+  border-bottom: 1px dashed var(--border-color);
 }
 
 .shapFeat {
   font-size: 10px;
-  color: #cbd5e1;
+  color: var(--text-primary);
   letter-spacing: 0.3px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -444,7 +437,7 @@
 
 .shapBarWrap {
   height: 6px;
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--border-color);
   border-radius: 3px;
   overflow: hidden;
 }
@@ -464,11 +457,11 @@
 
 .shapFoot {
   font-size: 10px;
-  color: #64748b;
+  color: var(--text-muted);
   margin-top: 10px;
   padding: 10px;
-  background: rgba(0, 212, 255, 0.04);
-  border: 1px solid rgba(0, 212, 255, 0.15);
+  background: var(--accent-cyan-dim);
+  border: 1px solid var(--border-color-strong);
   border-radius: 7px;
   line-height: 1.4;
 }
@@ -487,15 +480,15 @@
   align-items: center;
   padding: 10px 12px;
   border-radius: 7px;
-  background: rgba(30, 41, 59, 0.4);
-  border: 1px solid #1e293b;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
   cursor: pointer;
   transition: background 0.15s, border-color 0.15s;
 }
 
 .timelineRow:hover {
-  background: rgba(0, 212, 255, 0.06);
-  border-color: rgba(0, 212, 255, 0.3);
+  background: var(--accent-cyan-dim);
+  border-color: var(--border-color-strong);
 }
 
 .timelineRowActive {
@@ -514,7 +507,7 @@
 
 .tlTime {
   font-size: 10px;
-  color: #64748b;
+  color: var(--text-muted);
   letter-spacing: 0.3px;
   font-family: 'Fira Code', 'SF Mono', ui-monospace, monospace;
 }
@@ -529,13 +522,13 @@
 .tlActionName {
   font-size: 11px;
   font-weight: 700;
-  color: #f1f5f9;
+  color: var(--text-primary);
   text-transform: capitalize;
 }
 
 .tlEdge {
   font-size: 9px;
-  color: #94a3b8;
+  color: var(--text-secondary);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -550,8 +543,8 @@
 }
 
 .respCard {
-  background: linear-gradient(135deg, rgba(30, 41, 59, 0.6), rgba(22, 32, 50, 0.6));
-  border: 1px solid #1e293b;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
   border-left: 3px solid #ef4444;
   border-radius: 9px;
   padding: 12px 14px;
@@ -570,7 +563,7 @@
 .respName {
   font-size: 13px;
   font-weight: 800;
-  color: #f1f5f9;
+  color: var(--text-primary);
 }
 
 .respRisk {
@@ -609,7 +602,7 @@
 .respTarget,
 .respDur {
   font-size: 10px;
-  color: #94a3b8;
+  color: var(--text-secondary);
   font-family: 'Fira Code', 'SF Mono', ui-monospace, monospace;
 }
 
@@ -643,15 +636,15 @@
 }
 
 .respBtnCancel {
-  background: #1e293b;
-  color: #94a3b8;
-  border: 1px solid #334155;
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-color);
 }
 
 /* ========== Legend panel ========== */
 .legend {
-  background: linear-gradient(135deg, #0d1629, #0a1120);
-  border: 1px solid #1e293b;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
   border-radius: 12px;
   padding: 14px 16px;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
@@ -662,7 +655,7 @@
   font-size: 9px;
   font-weight: 700;
   letter-spacing: 1.8px;
-  color: #475569;
+  color: var(--text-muted);
   margin-bottom: 10px;
 }
 
@@ -693,7 +686,7 @@
 
 .legendLbl {
   font-size: 11px;
-  color: #cbd5e1;
+  color: var(--text-primary);
   font-weight: 500;
 }
 
@@ -708,7 +701,7 @@
   align-items: center;
   gap: 10px;
   font-size: 11px;
-  color: #cbd5e1;
+  color: var(--text-primary);
 }
 
 .edgeLine {
@@ -728,13 +721,13 @@
 }
 
 .edgeNorm {
-  background: #1e3a5f;
+  background: var(--accent-blue);
 }
 
 /* ========== Controls panel ========== */
 .controls {
-  background: linear-gradient(135deg, #0d1629, #0a1120);
-  border: 1px solid #1e293b;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
   border-radius: 12px;
   padding: 14px 16px;
   display: flex;
@@ -750,9 +743,9 @@
 }
 
 .ctlBtn {
-  background: #1e293b;
-  border: 1px solid #334155;
-  color: #cbd5e1;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
   padding: 7px 12px;
   border-radius: 7px;
   font-size: 11px;
@@ -764,9 +757,9 @@
 }
 
 .ctlBtn:hover {
-  background: #293548;
-  border-color: var(--color-primary);
-  color: var(--color-primary);
+  background: var(--bg-card-hover);
+  border-color: var(--accent-cyan);
+  color: var(--accent-cyan);
 }
 
 .ctlPlay {
@@ -786,7 +779,7 @@
 .ctlStep {
   margin-left: auto;
   font-size: 10px;
-  color: #cbd5e1;
+  color: var(--text-primary);
   font-weight: 700;
   letter-spacing: 0.5px;
   font-family: 'Fira Code', 'SF Mono', ui-monospace, monospace;
@@ -795,7 +788,7 @@
 .ctlTrack {
   position: relative;
   height: 4px;
-  background: #1e293b;
+  background: var(--border-color);
   border-radius: 2px;
   margin: 0 4px;
 }
@@ -816,7 +809,7 @@
   top: -4px;
   width: 2px;
   height: 12px;
-  background: #334155;
+  background: var(--border-color);
   cursor: pointer;
   transform: translateX(-50%);
   transition: background 0.15s;
@@ -838,7 +831,7 @@
   font-size: 8px;
   font-weight: 700;
   letter-spacing: 1.2px;
-  color: #475569;
+  color: var(--text-muted);
 }
 
 .ctlStatVal {
@@ -862,8 +855,8 @@
 
 /* ========== Recent events panel ========== */
 .recentEvents {
-  background: linear-gradient(135deg, #0d1629, #0a1120);
-  border: 1px solid #1e293b;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
   border-radius: 12px;
   padding: 14px 16px;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
@@ -878,13 +871,13 @@
 }
 
 .eventRowBorder {
-  border-bottom: 1px dashed rgba(255, 255, 255, 0.05);
+  border-bottom: 1px dashed var(--border-color);
 }
 
 /* ========== Empty state ========== */
 .empty {
   font-size: 11px;
-  color: #64748b;
+  color: var(--text-muted);
   font-style: italic;
   text-align: center;
   padding: 24px;
@@ -905,7 +898,7 @@
   display: flex;
   flex-direction: column;
   height: 100%;
-  background: #04070d;
+  background: var(--bg-primary);
   position: relative;
   overflow: hidden;
 }
@@ -915,8 +908,8 @@
   position: absolute;
   inset: 0;
   background-image:
-    linear-gradient(rgba(0, 212, 255, 0.025) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(0, 212, 255, 0.025) 1px, transparent 1px);
+    linear-gradient(var(--accent-cyan-dim) 1px, transparent 1px),
+    linear-gradient(90deg, var(--accent-cyan-dim) 1px, transparent 1px);
   background-size: 40px 40px;
   pointer-events: none;
 }
@@ -927,8 +920,8 @@
   align-items: center;
   gap: 14px;
   padding: 12px 22px;
-  background: linear-gradient(180deg, rgba(13, 22, 41, 0.85), rgba(10, 17, 32, 0.85));
-  border-bottom: 1px solid #1e293b;
+  background: var(--bg-sidebar);
+  border-bottom: 1px solid var(--border-color);
   backdrop-filter: blur(8px);
   z-index: 2;
   position: relative;
@@ -939,13 +932,13 @@
   font-size: 18px;
   font-weight: 800;
   letter-spacing: -0.3px;
-  color: #f1f5f9;
+  color: var(--text-heading);
 }
 
 .topBarSub {
   font-family: 'Fira Code', 'SF Mono', ui-monospace, monospace;
   font-size: 11px;
-  color: #64748b;
+  color: var(--text-muted);
   margin-left: 8px;
 }
 

@@ -21,7 +21,7 @@ const LEGEND_NODES = [
 const LEGEND_SEVERITY = [
   { label: "CRITICAL", color: "#dc2626" },
   { label: "HIGH",     color: "#ef4444" },
-  { label: "MEDIUM",   color: "#f59e0b" },
+  { label: "MEDIUM",   color: "var(--accent-amber)" },
   { label: "LOW",      color: "#3b82f6" },
 ];
 
@@ -144,7 +144,7 @@ export default function GraphControls({
           fontSize: 9,
           fontWeight: 800,
           letterSpacing: 1.5,
-          color: "#475569",
+          color: "var(--text-secondary)",
           textTransform: "uppercase" as const,
           marginBottom: 8,
         }}
@@ -209,15 +209,15 @@ export default function GraphControls({
               fontSize: 9,
               fontWeight: 700,
               letterSpacing: 1,
-              color: "#475569",
+              color: "var(--text-secondary)",
               textTransform: "uppercase" as const,
             }}
           >
             STEP{" "}
-            <span style={{ color: "#f1f5f9" }}>
+            <span style={{ color: "var(--text-primary)" }}>
               {String(replayStep).padStart(2, "0")}
             </span>
-            <span style={{ color: "#475569" }}>
+            <span style={{ color: "var(--text-secondary)" }}>
               {" "}/ {String(totalSteps).padStart(2, "0")}
             </span>
           </span>
@@ -225,7 +225,7 @@ export default function GraphControls({
             <span
               style={{
                 fontSize: 9,
-                color: "#475569",
+                color: "var(--text-secondary)",
                 fontFamily: "'Fira Code', monospace",
               }}
             >
@@ -258,7 +258,7 @@ export default function GraphControls({
             fontSize: 9,
             fontWeight: 700,
             letterSpacing: 1,
-            color: "#475569",
+            color: "var(--text-secondary)",
             textTransform: "uppercase" as const,
             marginBottom: 5,
           }}
@@ -339,7 +339,7 @@ export default function GraphControls({
               CONNECTED
             </span>
           ) : (
-            <span className={styles.ctlStatVal} style={{ color: "#475569" }}>
+            <span className={styles.ctlStatVal} style={{ color: "var(--text-secondary)" }}>
               OFFLINE
             </span>
           )}

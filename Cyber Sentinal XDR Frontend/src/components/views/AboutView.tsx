@@ -11,7 +11,7 @@ const SECTION_LABEL: React.CSSProperties = {
   fontWeight: 700,
   letterSpacing: 1.8,
   textTransform: "uppercase",
-  color: "#475569",
+  color: "var(--text-secondary)",
   marginBottom: 16,
 };
 
@@ -28,7 +28,7 @@ function Panel({
   return (
     <div
       style={{
-        background: "linear-gradient(135deg, #1e293b, #162032)",
+        background: "var(--bg-card)",
         borderLeft: `4px solid ${accent}`,
         borderRadius: 12,
         padding: "24px 28px",
@@ -88,19 +88,19 @@ function ArchitectureFlow() {
               alignItems: "center",
               gap: 8,
               padding: "16px 18px",
-              background: "rgba(0,212,255,0.06)",
-              border: "1px solid rgba(0,212,255,0.18)",
+              background: "var(--accent-cyan-dim)",
+              border: "1px solid rgba(47,224,224,0.18)",
               borderRadius: 10,
               minWidth: 100,
               flexShrink: 0,
             }}
           >
-            <span style={{ fontSize: 22, color: "#00d4ff" }}>{step.icon}</span>
+            <span style={{ fontSize: 22, color: "var(--accent-cyan)" }}>{step.icon}</span>
             <span
               style={{
                 fontSize: 10,
                 fontWeight: 700,
-                color: "#94a3b8",
+                color: "var(--text-secondary)",
                 textAlign: "center",
                 letterSpacing: 0.5,
               }}
@@ -126,7 +126,7 @@ function ArchitectureFlow() {
                   height: 2,
                   width: "100%",
                   background:
-                    "linear-gradient(90deg, rgba(0,212,255,0.3) 0%, rgba(0,212,255,0.1) 100%)",
+                    "linear-gradient(90deg, rgba(47,224,224,0.30) 0%, var(--border-color) 100%)",
                   position: "relative",
                 }}
               />
@@ -145,8 +145,8 @@ function ArchitectureFlow() {
                   width: 6,
                   height: 6,
                   borderRadius: "50%",
-                  background: "#00d4ff",
-                  boxShadow: "0 0 8px #00d4ff",
+                  background: "var(--accent-cyan)",
+                  boxShadow: "0 0 8px var(--accent-cyan)",
                   top: "50%",
                   transform: "translateY(-50%)",
                 }}
@@ -162,7 +162,7 @@ function ArchitectureFlow() {
                   height: 0,
                   borderTop: "5px solid transparent",
                   borderBottom: "5px solid transparent",
-                  borderLeft: "7px solid rgba(0,212,255,0.5)",
+                  borderLeft: "7px solid rgba(47,224,224,0.50)",
                 }}
               />
             </div>
@@ -194,14 +194,14 @@ const CONF_COLORS: Record<string, string> = {
 // ── Tech stack cards ──────────────────────────────────────────────────────────
 const TECH_STACK = [
   { name: "FastAPI + Python",          desc: "Backend REST + Socket.IO server",        icon: "⚡", accent: "#3b82f6" },
-  { name: "React + TypeScript",        desc: "SOC dashboard — Framer Motion UI",       icon: "⬡", accent: "#00d4ff" },
+  { name: "React + TypeScript",        desc: "SOC dashboard — Framer Motion UI",       icon: "⬡", accent: "var(--accent-cyan)" },
   { name: "Scikit-learn / PyTorch",    desc: "IsolationForest, LSTM + Behavioral",     icon: "◈", accent: "#a78bfa" },
   { name: "LightGBM / XGBoost",        desc: "Malware + User Behavior classifiers",    icon: "◉", accent: "#f59e0b" },
   { name: "Suricata + Sysmon",         desc: "Network IDS and host behavior sensors",  icon: "◬", accent: "#ef4444" },
   { name: "Winlogbeat",                desc: "Windows event log shipper",              icon: "◫", accent: "#6b7280" },
   { name: "MongoDB Atlas",             desc: "20 capped collections, real-time writes",icon: "▣", accent: "#22c55e" },
   { name: "SHAP TreeExplainer",        desc: "Feature attribution for all ML models",  icon: "◈", accent: "#f472b6" },
-  { name: "Socket.IO",                 desc: "Bi-directional real-time event bus",     icon: "⬣", accent: "#00d4ff" },
+  { name: "Socket.IO",                 desc: "Bi-directional real-time event bus",     icon: "⬣", accent: "var(--accent-cyan)" },
 ];
 
 // ── Expanded Commands reference ───────────────────────────────────────────────
@@ -305,7 +305,7 @@ curl -X POST http://localhost:8000/predict/malware \`
   },
   {
     category: "Endpoint Agent — Deployment & Management",
-    accent: "#00d4ff",
+    accent: "var(--accent-cyan)",
     commands: `# Install endpoint agent dependencies
 pip install httpx>=0.27.0 psutil>=5.9.0
 
@@ -449,8 +449,8 @@ function AccordionCommandBlock({ category, accent, commands }: CommandCategory) 
   return (
     <div
       style={{
-        background: "#0a1120",
-        border: `1px solid ${open ? accent + "44" : "#1e293b"}`,
+        background: "var(--bg-primary)",
+        border: `1px solid ${open ? accent + "44" : "var(--border-color)"}`,
         borderRadius: 10,
         overflow: "hidden",
         transition: "border-color 0.2s",
@@ -491,7 +491,7 @@ function AccordionCommandBlock({ category, accent, commands }: CommandCategory) 
             fontFamily: "'Fira Code', monospace",
             fontSize: 11,
             fontWeight: 700,
-            color: open ? accent : "#64748b",
+            color: open ? accent : "var(--text-muted)",
             letterSpacing: 0.5,
             transition: "color 0.2s",
           }}
@@ -500,7 +500,7 @@ function AccordionCommandBlock({ category, accent, commands }: CommandCategory) 
         </span>
         <span
           style={{
-            color: open ? accent : "#334155",
+            color: open ? accent : "var(--text-muted)",
             fontSize: 12,
             fontWeight: 700,
             transform: open ? "rotate(180deg)" : "rotate(0deg)",
@@ -522,12 +522,12 @@ function AccordionCommandBlock({ category, accent, commands }: CommandCategory) 
               position: "absolute",
               top: 10,
               right: 14,
-              background: copied ? `${accent}22` : "rgba(15,23,42,0.85)",
-              border: `1px solid ${copied ? accent : "#1e293b"}`,
+              background: copied ? `${accent}22` : "var(--bg-secondary)",
+              border: `1px solid ${copied ? accent : "var(--border-color)"}`,
               borderRadius: 6,
               padding: "4px 10px",
               cursor: "pointer",
-              color: copied ? accent : "#475569",
+              color: copied ? accent : "var(--text-secondary)",
               fontFamily: "'Fira Code', monospace",
               fontSize: 10,
               fontWeight: 700,
@@ -549,7 +549,7 @@ function AccordionCommandBlock({ category, accent, commands }: CommandCategory) 
               fontSize: 11,
               lineHeight: 1.7,
               color: "#22c55e",
-              background: "#050b18",
+              background: "var(--bg-primary)",
               overflowX: "auto",
               whiteSpace: "pre",
             }}
@@ -561,7 +561,7 @@ function AccordionCommandBlock({ category, accent, commands }: CommandCategory) 
                   key={i}
                   style={{
                     display: "block",
-                    color: isComment ? "#475569" : "#86efac",
+                    color: isComment ? "var(--text-secondary)" : "#86efac",
                   }}
                 >
                   {line || " "}
@@ -602,7 +602,7 @@ export default function AboutView() {
         }}
       >
         {/* ── A. Hero ────────────────────────────────────────────────────────── */}
-        <Panel accent="#00d4ff" style={{ textAlign: "center", padding: "40px 28px" }}>
+        <Panel accent="var(--accent-cyan)" style={{ textAlign: "center", padding: "40px 28px" }}>
           {/* Logo */}
           <div style={{ display: "flex", justifyContent: "center", marginBottom: 20 }}>
             <div style={{
@@ -611,8 +611,8 @@ export default function AboutView() {
               borderRadius: 22,
               overflow: "hidden",
               background: "#070c18",
-              border: "2px solid rgba(0,212,255,0.35)",
-              boxShadow: "0 0 32px rgba(0,212,255,0.3), 0 0 8px rgba(0,212,255,0.15)",
+              border: "2px solid rgba(47,224,224,0.35)",
+              boxShadow: "0 0 32px rgba(47,224,224,0.30), 0 0 8px var(--border-color-strong)",
             }}>
               <img
                 src="/logo.jpg"
@@ -627,7 +627,7 @@ export default function AboutView() {
               fontFamily: "'Fira Code', monospace",
               fontWeight: 700,
               letterSpacing: 4,
-              color: "#00d4ff",
+              color: "var(--accent-cyan)",
               marginBottom: 12,
               textTransform: "uppercase",
             }}
@@ -639,7 +639,7 @@ export default function AboutView() {
               margin: "0 0 10px",
               fontSize: 34,
               fontWeight: 900,
-              color: "#f1f5f9",
+              color: "var(--text-primary)",
               letterSpacing: -1,
             }}
           >
@@ -648,7 +648,7 @@ export default function AboutView() {
           <p
             style={{
               margin: "0 0 20px",
-              color: "#64748b",
+              color: "var(--text-muted)",
               fontSize: 14,
               maxWidth: 600,
               marginLeft: "auto",
@@ -668,9 +668,9 @@ export default function AboutView() {
                 style={{
                   padding: "6px 16px",
                   borderRadius: 20,
-                  border: "1px solid rgba(0,212,255,0.35)",
-                  background: "rgba(0,212,255,0.08)",
-                  color: "#00d4ff",
+                  border: "1px solid rgba(47,224,224,0.35)",
+                  background: "var(--accent-cyan-dim)",
+                  color: "var(--accent-cyan)",
                   fontSize: 11,
                   fontWeight: 700,
                   letterSpacing: 0.5,
@@ -701,8 +701,8 @@ export default function AboutView() {
                       style={{
                         textAlign: "left",
                         padding: "8px 12px",
-                        borderBottom: "1px solid #1e293b",
-                        color: "#475569",
+                        borderBottom: "1px solid var(--border-color)",
+                        color: "var(--text-secondary)",
                         fontWeight: 700,
                         fontSize: 10,
                         letterSpacing: 1,
@@ -726,7 +726,7 @@ export default function AboutView() {
                     <td
                       style={{
                         padding: "10px 12px",
-                        color: "#e2e8f0",
+                        color: "var(--text-primary)",
                         fontWeight: 600,
                       }}
                     >
@@ -742,7 +742,7 @@ export default function AboutView() {
                     >
                       {row.mitre}
                     </td>
-                    <td style={{ padding: "10px 12px", color: "#94a3b8" }}>{row.layer}</td>
+                    <td style={{ padding: "10px 12px", color: "var(--text-secondary)" }}>{row.layer}</td>
                     <td style={{ padding: "10px 12px" }}>
                       <span
                         style={{
@@ -784,7 +784,7 @@ export default function AboutView() {
                   alignItems: "flex-start",
                   gap: 12,
                   padding: "14px 16px",
-                  background: "#0a1120",
+                  background: "var(--bg-primary)",
                   border: `1px solid ${tech.accent}22`,
                   borderRadius: 10,
                 }}
@@ -801,10 +801,10 @@ export default function AboutView() {
                   {tech.icon}
                 </span>
                 <div>
-                  <div style={{ fontSize: 12, fontWeight: 700, color: "#e2e8f0" }}>
+                  <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text-primary)" }}>
                     {tech.name}
                   </div>
-                  <div style={{ fontSize: 10, color: "#64748b", marginTop: 3 }}>
+                  <div style={{ fontSize: 10, color: "var(--text-muted)", marginTop: 3 }}>
                     {tech.desc}
                   </div>
                 </div>
@@ -844,7 +844,7 @@ export default function AboutView() {
                   flexDirection: "column",
                   gap: 10,
                   padding: "16px 18px",
-                  background: "#0a1120",
+                  background: "var(--bg-primary)",
                   border: `1px solid ${card.accent}22`,
                   borderRadius: 10,
                   position: "relative",
@@ -882,7 +882,7 @@ export default function AboutView() {
                   >
                     {card.icon}
                   </span>
-                  <div style={{ fontSize: 13, fontWeight: 700, color: "#e2e8f0", flex: 1 }}>
+                  <div style={{ fontSize: 13, fontWeight: 700, color: "var(--text-primary)", flex: 1 }}>
                     {card.title}
                   </div>
                   <span
@@ -907,7 +907,7 @@ export default function AboutView() {
                 <div
                   style={{
                     fontSize: 11,
-                    color: "#94a3b8",
+                    color: "var(--text-secondary)",
                     lineHeight: 1.65,
                   }}
                 >
@@ -958,29 +958,29 @@ export default function AboutView() {
                 style={{
                   fontSize: 18,
                   fontWeight: 800,
-                  color: "#f1f5f9",
+                  color: "var(--text-primary)",
                   marginBottom: 6,
                 }}
               >
                 v1.0 XDR Platform
               </div>
-              <div style={{ fontSize: 12, color: "#64748b", marginBottom: 12 }}>
+              <div style={{ fontSize: 12, color: "var(--text-muted)", marginBottom: 12 }}>
                 2026 — All rights reserved
               </div>
               <div
                 style={{
                   fontSize: 12,
-                  color: "#94a3b8",
+                  color: "var(--text-secondary)",
                   marginBottom: 4,
                   display: "flex",
                   alignItems: "center",
                   gap: 6,
                 }}
               >
-                <span style={{ color: "#f59e0b" }}>◈</span>
+                <span style={{ color: "var(--accent-amber)" }}>◈</span>
                 System Architect: Annas Habib
               </div>
-              <div style={{ fontSize: 11, color: "#475569", marginTop: 8, lineHeight: 1.6 }}>
+              <div style={{ fontSize: 11, color: "var(--text-secondary)", marginTop: 8, lineHeight: 1.6 }}>
                 Inspired by enterprise-grade XDR architectures including CrowdStrike
                 Falcon and Microsoft Sentinel.
               </div>
@@ -997,8 +997,8 @@ export default function AboutView() {
                 <div
                   key={stat.label}
                   style={{
-                    background: "#0a1120",
-                    border: "1px solid #1e293b",
+                    background: "var(--bg-primary)",
+                    border: "1px solid var(--border-color)",
                     borderRadius: 10,
                     padding: "16px 20px",
                     textAlign: "center",
@@ -1009,7 +1009,7 @@ export default function AboutView() {
                     style={{
                       fontSize: 26,
                       fontWeight: 900,
-                      color: "#f59e0b",
+                      color: "var(--accent-amber)",
                       lineHeight: 1,
                     }}
                   >
@@ -1019,7 +1019,7 @@ export default function AboutView() {
                     style={{
                       fontSize: 9,
                       fontWeight: 700,
-                      color: "#475569",
+                      color: "var(--text-secondary)",
                       textTransform: "uppercase",
                       letterSpacing: 1,
                       marginTop: 6,

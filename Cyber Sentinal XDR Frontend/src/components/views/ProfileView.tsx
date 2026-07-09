@@ -9,6 +9,7 @@ import { EndpointInfo } from "../shared/types";
 import MFARecoveryPanel from "./ProfileView/MFARecoveryPanel";
 import { ConfirmDialog } from "../shared/ConfirmDialog";
 import { BACKEND_URL } from "../../config";
+import DualOrbitLoader from "../shared/DualOrbitLoader";
 
 const SECTION_LABEL: React.CSSProperties = {
   fontFamily: "'Fira Code', monospace",
@@ -16,7 +17,7 @@ const SECTION_LABEL: React.CSSProperties = {
   fontWeight: 700,
   letterSpacing: 1.8,
   textTransform: "uppercase",
-  color: "#475569",
+  color: "var(--text-secondary)",
   marginBottom: 14,
   display: "block",
 };
@@ -33,7 +34,7 @@ function Panel({
   return (
     <div
       style={{
-        background: "linear-gradient(135deg, #1e293b, #162032)",
+        background: "var(--bg-card)",
         borderLeft: `4px solid ${accent}`,
         borderRadius: 12,
         padding: "24px 28px",
@@ -61,7 +62,7 @@ function Panel({
 
 const ROLE_COLORS: Record<string, { bg: string; text: string; border: string }> = {
   admin:   { bg: "rgba(255,0,68,0.12)",   text: "#ff6688", border: "rgba(255,0,68,0.3)" },
-  analyst: { bg: "rgba(0,212,255,0.1)",   text: "#00d4ff", border: "rgba(0,212,255,0.3)" },
+  analyst: { bg: "var(--border-color)",   text: "var(--accent-cyan)", border: "rgba(47,224,224,0.30)" },
   viewer:  { bg: "rgba(0,255,136,0.08)",  text: "#00ff88", border: "rgba(0,255,136,0.25)" },
 };
 
@@ -79,10 +80,10 @@ function FilterPill({ label, active, accent, onClick }: { label: string; active:
       style={{
         padding: "3px 11px",
         borderRadius: 20,
-        border: active ? `1px solid ${accent}` : "1px solid #1e293b",
+        border: active ? `1px solid ${accent}` : "1px solid var(--border-color)",
         cursor: "pointer",
-        background: active ? `${accent}1a` : "#0a1120",
-        color: active ? accent : "#475569",
+        background: active ? `${accent}1a` : "var(--bg-primary)",
+        color: active ? accent : "var(--text-secondary)",
         fontWeight: active ? 700 : 400,
         fontSize: 11,
         transition: "all 0.15s",
@@ -268,9 +269,9 @@ function UserManagementPanel() {
           style={{
             padding: "6px 14px",
             borderRadius: 8,
-            border: "1px solid #1e293b",
-            background: "#0a1120",
-            color: "#64748b",
+            border: "1px solid var(--border-color)",
+            background: "var(--bg-primary)",
+            color: "var(--text-muted)",
             fontSize: 11,
             cursor: "pointer",
             fontWeight: 700,
@@ -298,8 +299,8 @@ function UserManagementPanel() {
       {createForm && (
         <div
           style={{
-            background: "#0a1120",
-            border: "1px solid #1e293b",
+            background: "var(--bg-primary)",
+            border: "1px solid var(--border-color)",
             borderRadius: 10,
             padding: 16,
             marginBottom: 16,
@@ -315,7 +316,7 @@ function UserManagementPanel() {
               { label: "Password", key: "password", type: "password" },
             ].map(({ label, key, type }) => (
               <div key={key} style={{ flex: "1 1 180px" }}>
-                <label style={{ fontSize: 10, color: "#475569", display: "block", marginBottom: 4 }}>
+                <label style={{ fontSize: 10, color: "var(--text-secondary)", display: "block", marginBottom: 4 }}>
                   {label}
                 </label>
                 <input
@@ -328,9 +329,9 @@ function UserManagementPanel() {
                     width: "100%",
                     padding: "8px 12px",
                     borderRadius: 8,
-                    border: "1px solid #1e293b",
-                    background: "#050b18",
-                    color: "#e2e8f0",
+                    border: "1px solid var(--border-color)",
+                    background: "var(--bg-primary)",
+                    color: "var(--text-primary)",
                     fontSize: 12,
                     boxSizing: "border-box",
                     outline: "none",
@@ -339,7 +340,7 @@ function UserManagementPanel() {
               </div>
             ))}
             <div style={{ flex: "1 1 140px" }}>
-              <label style={{ fontSize: 10, color: "#475569", display: "block", marginBottom: 4 }}>
+              <label style={{ fontSize: 10, color: "var(--text-secondary)", display: "block", marginBottom: 4 }}>
                 Role
               </label>
               <select
@@ -349,9 +350,9 @@ function UserManagementPanel() {
                   width: "100%",
                   padding: "8px 12px",
                   borderRadius: 8,
-                  border: "1px solid #1e293b",
-                  background: "#050b18",
-                  color: "#e2e8f0",
+                  border: "1px solid var(--border-color)",
+                  background: "var(--bg-primary)",
+                  color: "var(--text-primary)",
                   fontSize: 12,
                   outline: "none",
                   boxSizing: "border-box",
@@ -414,8 +415,8 @@ function UserManagementPanel() {
       {!loading && users.length > 0 && (
         <div
           style={{
-            background: "#0a1120",
-            border: "1px solid #1e293b",
+            background: "var(--bg-primary)",
+            border: "1px solid var(--border-color)",
             borderRadius: 10,
             padding: "12px 14px",
             marginBottom: 14,
@@ -426,56 +427,58 @@ function UserManagementPanel() {
         >
           {/* Row 1: Search */}
           <div style={{ position: "relative" }}>
-            <span style={{ position: "absolute", left: 10, top: "50%", transform: "translateY(-50%)", color: "#334155", fontSize: 12, pointerEvents: "none" }}>&#128269;</span>
+            <span style={{ position: "absolute", left: 10, top: "50%", transform: "translateY(-50%)", color: "var(--text-muted)", fontSize: 12, pointerEvents: "none" }}>&#128269;</span>
             <input
               type="text"
               placeholder="Search by name or email..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              style={{ width: "100%", padding: "6px 10px 6px 30px", borderRadius: 8, border: "1px solid #334155", background: "#050b18", color: "#e2e8f0", fontSize: 12, outline: "none", boxSizing: "border-box" }}
+              style={{ width: "100%", padding: "6px 10px 6px 30px", borderRadius: 8, border: "1px solid var(--border-color)", background: "var(--bg-primary)", color: "var(--text-primary)", fontSize: 12, outline: "none", boxSizing: "border-box" }}
             />
           </div>
 
           {/* Row 2: Role + MFA + Status + count */}
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
             <div style={{ display: "flex", gap: 4, alignItems: "center" }}>
-              <span style={{ color: "#334155", fontSize: 10, fontWeight: 700, letterSpacing: 1, whiteSpace: "nowrap" }}>ROLE:</span>
+              <span style={{ color: "var(--text-muted)", fontSize: 10, fontWeight: 700, letterSpacing: 1, whiteSpace: "nowrap" }}>ROLE:</span>
               {(["ALL", "admin", "analyst", "viewer"] as const).map((r) => {
-                const acc: Record<string,string> = { ALL: "#3b82f6", admin: "#ff6688", analyst: "#00d4ff", viewer: "#00ff88" };
+                const acc: Record<string,string> = { ALL: "#3b82f6", admin: "#ff6688", analyst: "var(--accent-cyan)", viewer: "#00ff88" };
                 return <FilterPill key={r} label={r.toUpperCase()} active={roleFilter === r} accent={acc[r]} onClick={() => setRoleFilter(r)} />;
               })}
             </div>
 
             <div style={{ display: "flex", gap: 4, alignItems: "center" }}>
-              <span style={{ color: "#334155", fontSize: 10, fontWeight: 700, letterSpacing: 1, whiteSpace: "nowrap" }}>MFA:</span>
+              <span style={{ color: "var(--text-muted)", fontSize: 10, fontWeight: 700, letterSpacing: 1, whiteSpace: "nowrap" }}>MFA:</span>
               {(["ALL", "enabled", "disabled"] as const).map((m) => (
                 <FilterPill key={m} label={m === "ALL" ? "All" : m === "enabled" ? "MFA On" : "MFA Off"} active={mfaFilter === m} accent={m === "enabled" ? "#22c55e" : m === "disabled" ? "#ef4444" : "#3b82f6"} onClick={() => setMfaFilter(m)} />
               ))}
             </div>
 
             <div style={{ display: "flex", gap: 4, alignItems: "center" }}>
-              <span style={{ color: "#334155", fontSize: 10, fontWeight: 700, letterSpacing: 1, whiteSpace: "nowrap" }}>STATUS:</span>
+              <span style={{ color: "var(--text-muted)", fontSize: 10, fontWeight: 700, letterSpacing: 1, whiteSpace: "nowrap" }}>STATUS:</span>
               {(["ALL", "active", "locked"] as const).map((s) => (
                 <FilterPill key={s} label={s === "ALL" ? "All" : s.charAt(0).toUpperCase() + s.slice(1)} active={statusFilter === s} accent={s === "locked" ? "#ef4444" : s === "active" ? "#22c55e" : "#3b82f6"} onClick={() => setStatusFilter(s)} />
               ))}
             </div>
 
-            <span style={{ marginLeft: "auto", color: "#334155", fontSize: 11, whiteSpace: "nowrap" }}>
+            <span style={{ marginLeft: "auto", color: "var(--text-muted)", fontSize: 11, whiteSpace: "nowrap" }}>
               Showing{" "}
-              <span style={{ color: "#94a3b8", fontWeight: 700 }}>{filteredUsers.length}</span>
+              <span style={{ color: "var(--text-secondary)", fontWeight: 700 }}>{filteredUsers.length}</span>
               {" of "}
-              <span style={{ color: "#94a3b8", fontWeight: 700 }}>{users.length}</span>
+              <span style={{ color: "var(--text-secondary)", fontWeight: 700 }}>{users.length}</span>
               {" users"}
             </span>
             {(searchQuery || roleFilter !== "ALL" || mfaFilter !== "ALL" || statusFilter !== "ALL") && (
-              <button onClick={clearFilters} style={{ padding: "3px 10px", borderRadius: 8, border: "1px solid #334155", background: "transparent", color: "#475569", fontSize: 10, cursor: "pointer", fontWeight: 700 }}>Clear</button>
+              <button onClick={clearFilters} style={{ padding: "3px 10px", borderRadius: 8, border: "1px solid var(--border-color)", background: "transparent", color: "var(--text-secondary)", fontSize: 10, cursor: "pointer", fontWeight: 700 }}>Clear</button>
             )}
           </div>
         </div>
       )}
 
       {loading ? (
-        <div style={{ color: "#475569", fontSize: 12, padding: "12px 0" }}>Loading users...</div>
+        <div style={{ display: "flex", justifyContent: "center", padding: "32px 0" }}>
+          <DualOrbitLoader size={44} label="Loading users..." />
+        </div>
       ) : (
         <div style={{ overflowX: "auto" }}>
           <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}>
@@ -487,8 +490,8 @@ function UserManagementPanel() {
                     style={{
                       textAlign: "left",
                       padding: "8px 10px",
-                      borderBottom: "1px solid #1e293b",
-                      color: "#475569",
+                      borderBottom: "1px solid var(--border-color)",
+                      color: "var(--text-secondary)",
                       fontWeight: 700,
                       fontSize: 10,
                       letterSpacing: 1,
@@ -505,11 +508,11 @@ function UserManagementPanel() {
               {filteredUsers.map((u) => {
                 const rc = ROLE_COLORS[u.role] ?? ROLE_COLORS.viewer;
                 return (
-                  <tr key={u.id} style={{ borderBottom: "1px solid #1e293b" }}>
-                    <td style={{ padding: "10px 10px", color: "#e2e8f0", fontWeight: 600 }}>
+                  <tr key={u.id} style={{ borderBottom: "1px solid var(--border-color)" }}>
+                    <td style={{ padding: "10px 10px", color: "var(--text-primary)", fontWeight: 600 }}>
                       {u.username}
                     </td>
-                    <td style={{ padding: "10px 10px", color: "#64748b" }}>{u.email}</td>
+                    <td style={{ padding: "10px 10px", color: "var(--text-muted)" }}>{u.email}</td>
                     <td style={{ padding: "10px 10px" }}>
                       <span
                         style={{
@@ -529,7 +532,7 @@ function UserManagementPanel() {
                       <span
                         style={{
                           fontSize: 10,
-                          color: u.two_factor_enabled ? "#22c55e" : "#475569",
+                          color: u.two_factor_enabled ? "#22c55e" : "var(--text-secondary)",
                           fontWeight: 700,
                           fontFamily: "'Fira Code', monospace",
                           letterSpacing: 0.5,
@@ -538,7 +541,7 @@ function UserManagementPanel() {
                         {u.two_factor_enabled ? "ENABLED" : "DISABLED"}
                       </span>
                     </td>
-                    <td style={{ padding: "10px 10px", color: "#475569", whiteSpace: "nowrap" }}>
+                    <td style={{ padding: "10px 10px", color: "var(--text-secondary)", whiteSpace: "nowrap" }}>
                       {u.last_login ? new Date(u.last_login).toLocaleDateString() : "Never"}
                     </td>
                     <td style={{ padding: "10px 10px" }}>
@@ -550,9 +553,9 @@ function UserManagementPanel() {
                           style={{
                             padding: "4px 8px",
                             borderRadius: 6,
-                            border: "1px solid rgba(0,212,255,0.25)",
-                            background: "#0a1120",
-                            color: "#00d4ff",
+                            border: "1px solid var(--border-color-strong)",
+                            background: "var(--bg-primary)",
+                            color: "var(--accent-cyan)",
                             fontSize: 10,
                             fontWeight: 700,
                             cursor: "pointer",
@@ -560,9 +563,9 @@ function UserManagementPanel() {
                             fontFamily: "'Fira Code', monospace",
                           }}
                         >
-                          <option value="viewer" style={{ background: "#0a1120" }}>viewer</option>
-                          <option value="analyst" style={{ background: "#0a1120" }}>analyst</option>
-                          <option value="admin" style={{ background: "#0a1120" }}>admin</option>
+                          <option value="viewer" style={{ background: "var(--bg-primary)" }}>viewer</option>
+                          <option value="analyst" style={{ background: "var(--bg-primary)" }}>analyst</option>
+                          <option value="admin" style={{ background: "var(--bg-primary)" }}>admin</option>
                         </select>
 
                         {/* Delete */}
@@ -590,7 +593,7 @@ function UserManagementPanel() {
                             borderRadius: 6,
                             border: "1px solid rgba(245,158,11,0.3)",
                             background: "transparent",
-                            color: "#f59e0b",
+                            color: "var(--accent-amber)",
                             fontSize: 10,
                             cursor: "pointer",
                             fontWeight: 700,
@@ -608,7 +611,7 @@ function UserManagementPanel() {
                 <tr>
                   <td
                     colSpan={6}
-                    style={{ padding: "20px 10px", textAlign: "center", color: "#334155", fontSize: 12 }}
+                    style={{ padding: "20px 10px", textAlign: "center", color: "var(--text-muted)", fontSize: 12 }}
                   >
                     {users.length === 0 ? "No users found." : "No users match current filters."}
                   </td>
@@ -670,12 +673,12 @@ function CaseNotesPanel({ endpoints }: { endpoints: EndpointInfo[] }) {
   };
 
   return (
-    <Panel accent="#00d4ff">
+    <Panel accent="var(--accent-cyan)">
       <span style={SECTION_LABEL}>Case Notes</span>
 
       <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 16 }}>
         <div>
-          <label style={{ fontSize: 11, color: "#475569", display: "block", marginBottom: 6 }}>
+          <label style={{ fontSize: 11, color: "var(--text-secondary)", display: "block", marginBottom: 6 }}>
             Endpoint
           </label>
           <select
@@ -684,9 +687,9 @@ function CaseNotesPanel({ endpoints }: { endpoints: EndpointInfo[] }) {
             style={{
               padding: "8px 12px",
               borderRadius: 8,
-              border: "1px solid #1e293b",
-              background: "#0a1120",
-              color: "#e2e8f0",
+              border: "1px solid var(--border-color)",
+              background: "var(--bg-primary)",
+              color: "var(--text-primary)",
               fontSize: 12,
               outline: "none",
               width: "100%",
@@ -703,7 +706,7 @@ function CaseNotesPanel({ endpoints }: { endpoints: EndpointInfo[] }) {
         </div>
 
         <div>
-          <label style={{ fontSize: 11, color: "#475569", display: "block", marginBottom: 6 }}>
+          <label style={{ fontSize: 11, color: "var(--text-secondary)", display: "block", marginBottom: 6 }}>
             Note
           </label>
           <textarea
@@ -715,9 +718,9 @@ function CaseNotesPanel({ endpoints }: { endpoints: EndpointInfo[] }) {
               width: "100%",
               padding: "10px 12px",
               borderRadius: 8,
-              border: "1px solid #1e293b",
-              background: "#0a1120",
-              color: "#e2e8f0",
+              border: "1px solid var(--border-color)",
+              background: "var(--bg-primary)",
+              color: "var(--text-primary)",
               fontSize: 12,
               outline: "none",
               resize: "vertical",
@@ -737,9 +740,9 @@ function CaseNotesPanel({ endpoints }: { endpoints: EndpointInfo[] }) {
               border: "none",
               background:
                 saving || !noteText.trim()
-                  ? "#1e293b"
+                  ? "var(--bg-card)"
                   : "linear-gradient(135deg, #00d4ff, #0284c7)",
-              color: saving || !noteText.trim() ? "#334155" : "#000",
+              color: saving || !noteText.trim() ? "var(--text-muted)" : "#000",
               fontSize: 12,
               fontWeight: 700,
               cursor: saving || !noteText.trim() ? "not-allowed" : "pointer",
@@ -748,7 +751,7 @@ function CaseNotesPanel({ endpoints }: { endpoints: EndpointInfo[] }) {
             {saving ? "Saving..." : "Save Note"}
           </button>
           {msg && (
-            <span style={{ fontSize: 12, color: "#00d4ff", fontWeight: 600 }}>{msg}</span>
+            <span style={{ fontSize: 12, color: "var(--accent-cyan)", fontWeight: 600 }}>{msg}</span>
           )}
         </div>
       </div>
@@ -756,7 +759,7 @@ function CaseNotesPanel({ endpoints }: { endpoints: EndpointInfo[] }) {
       {/* Notes list */}
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         {notes.length === 0 && (
-          <div style={{ color: "#334155", fontSize: 12, padding: "8px 0" }}>
+          <div style={{ color: "var(--text-muted)", fontSize: 12, padding: "8px 0" }}>
             No notes yet. Add the first investigation note above.
           </div>
         )}
@@ -765,8 +768,8 @@ function CaseNotesPanel({ endpoints }: { endpoints: EndpointInfo[] }) {
             key={note.id ?? i}
             style={{
               padding: "12px 14px",
-              background: "#0a1120",
-              border: "1px solid #1e293b",
+              background: "var(--bg-primary)",
+              border: "1px solid var(--border-color)",
               borderRadius: 8,
             }}
           >
@@ -783,17 +786,17 @@ function CaseNotesPanel({ endpoints }: { endpoints: EndpointInfo[] }) {
                 style={{
                   fontFamily: "'Fira Code', monospace",
                   fontSize: 10,
-                  color: "#00d4ff",
+                  color: "var(--accent-cyan)",
                   fontWeight: 700,
                 }}
               >
                 {note.endpoint_id}
               </span>
-              <span style={{ fontSize: 10, color: "#475569" }}>
+              <span style={{ fontSize: 10, color: "var(--text-secondary)" }}>
                 {new Date(note.timestamp).toLocaleString()}
               </span>
             </div>
-            <p style={{ margin: 0, fontSize: 12, color: "#94a3b8", lineHeight: 1.6 }}>
+            <p style={{ margin: 0, fontSize: 12, color: "var(--text-secondary)", lineHeight: 1.6 }}>
               {note.note}
             </p>
           </div>
@@ -813,7 +816,7 @@ export default function ProfileView({ endpoints = [] }: ProfileViewProps) {
 
   if (!user) {
     return (
-      <div style={{ padding: 32, color: "#475569", fontSize: 14 }}>
+      <div style={{ padding: 32, color: "var(--text-secondary)", fontSize: 14 }}>
         Not authenticated.
       </div>
     );
@@ -843,13 +846,13 @@ export default function ProfileView({ endpoints = [] }: ProfileViewProps) {
             margin: 0,
             fontSize: 20,
             fontWeight: 800,
-            color: "#f1f5f9",
+            color: "var(--text-primary)",
             letterSpacing: -0.5,
           }}
         >
           Profile
         </h2>
-        <p style={{ margin: "4px 0 0", color: "#475569", fontSize: 13 }}>
+        <p style={{ margin: "4px 0 0", color: "var(--text-secondary)", fontSize: 13 }}>
           Account information and role-specific management tools.
         </p>
       </div>
@@ -880,10 +883,10 @@ export default function ProfileView({ endpoints = [] }: ProfileViewProps) {
 
           {/* Info */}
           <div style={{ flex: 1, minWidth: 200 }}>
-            <div style={{ fontSize: 20, fontWeight: 800, color: "#f1f5f9", marginBottom: 6 }}>
+            <div style={{ fontSize: 20, fontWeight: 800, color: "var(--text-primary)", marginBottom: 6 }}>
               {user.username}
             </div>
-            <div style={{ fontSize: 13, color: "#64748b", marginBottom: 10 }}>
+            <div style={{ fontSize: 13, color: "var(--text-muted)", marginBottom: 10 }}>
               {user.email}
             </div>
 
@@ -921,7 +924,7 @@ export default function ProfileView({ endpoints = [] }: ProfileViewProps) {
               </span>
             </div>
 
-            <div style={{ fontSize: 12, color: "#475569", lineHeight: 1.6, maxWidth: 480 }}>
+            <div style={{ fontSize: 12, color: "var(--text-secondary)", lineHeight: 1.6, maxWidth: 480 }}>
               {ROLE_DESC[user.role]}
             </div>
           </div>
@@ -937,16 +940,16 @@ export default function ProfileView({ endpoints = [] }: ProfileViewProps) {
           >
             <div
               style={{
-                background: "#0a1120",
-                border: "1px solid #1e293b",
+                background: "var(--bg-primary)",
+                border: "1px solid var(--border-color)",
                 borderRadius: 10,
                 padding: "12px 16px",
               }}
             >
-              <div style={{ fontSize: 9, color: "#475569", textTransform: "uppercase", letterSpacing: 1, fontWeight: 700 }}>
+              <div style={{ fontSize: 9, color: "var(--text-secondary)", textTransform: "uppercase", letterSpacing: 1, fontWeight: 700 }}>
                 Last Login
               </div>
-              <div style={{ fontSize: 12, color: "#e2e8f0", marginTop: 4, fontFamily: "'Fira Code', monospace" }}>
+              <div style={{ fontSize: 12, color: "var(--text-primary)", marginTop: 4, fontFamily: "'Fira Code', monospace" }}>
                 {user.last_login
                   ? new Date(user.last_login).toLocaleString()
                   : "Not available"}
@@ -955,16 +958,16 @@ export default function ProfileView({ endpoints = [] }: ProfileViewProps) {
 
             <div
               style={{
-                background: "#0a1120",
-                border: "1px solid #1e293b",
+                background: "var(--bg-primary)",
+                border: "1px solid var(--border-color)",
                 borderRadius: 10,
                 padding: "12px 16px",
               }}
             >
-              <div style={{ fontSize: 9, color: "#475569", textTransform: "uppercase", letterSpacing: 1, fontWeight: 700 }}>
+              <div style={{ fontSize: 9, color: "var(--text-secondary)", textTransform: "uppercase", letterSpacing: 1, fontWeight: 700 }}>
                 Member Since
               </div>
-              <div style={{ fontSize: 12, color: "#e2e8f0", marginTop: 4, fontFamily: "'Fira Code', monospace" }}>
+              <div style={{ fontSize: 12, color: "var(--text-primary)", marginTop: 4, fontFamily: "'Fira Code', monospace" }}>
                 {new Date(user.created_at).toLocaleDateString()}
               </div>
             </div>
@@ -983,14 +986,14 @@ export default function ProfileView({ endpoints = [] }: ProfileViewProps) {
 
       {/* Viewer: informational note */}
       {user.role === "viewer" && (
-        <Panel accent="#475569">
+        <Panel accent="var(--text-secondary)">
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-            <span style={{ fontSize: 20, color: "#475569" }}>◉</span>
+            <span style={{ fontSize: 20, color: "var(--text-secondary)" }}>◉</span>
             <div>
-              <div style={{ fontSize: 13, fontWeight: 700, color: "#64748b", marginBottom: 4 }}>
+              <div style={{ fontSize: 13, fontWeight: 700, color: "var(--text-muted)", marginBottom: 4 }}>
                 Read-Only Access
               </div>
-              <div style={{ fontSize: 12, color: "#334155" }}>
+              <div style={{ fontSize: 12, color: "var(--text-muted)" }}>
                 Your viewer role grants dashboard access only. Contact an admin to request
                 elevated permissions.
               </div>

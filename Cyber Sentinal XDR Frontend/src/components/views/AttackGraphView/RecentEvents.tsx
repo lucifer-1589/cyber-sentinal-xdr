@@ -52,7 +52,7 @@ export default function RecentEvents({ data, maxRows = 5 }: Props) {
               style={{
                 fontFamily: "'Fira Code', monospace",
                 fontSize: 9,
-                color: "#64748b",
+                color: "var(--text-muted)",
               }}
             >
               {e.ts}
@@ -70,7 +70,7 @@ export default function RecentEvents({ data, maxRows = 5 }: Props) {
               <span
                 style={{
                   fontFamily: "'Fira Code', monospace",
-                  color: "#64748b",
+                  color: "var(--text-muted)",
                   marginLeft: 6,
                   fontSize: 9,
                 }}

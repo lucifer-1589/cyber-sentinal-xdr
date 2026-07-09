@@ -136,7 +136,7 @@ function buildChainGraph(data: ReplayDataSlice): { nodes: ChainNode[]; edges: Ch
     addNode({ id: alertId, label: alertType.slice(0, 16), type: "alert", color: "#eab308" });
 
     edges.push({ source: modelId, target: alertId, label: "detected", color });
-    edges.push({ source: alertId, target: endpointId, label: "on", color: "#64748b" });
+    edges.push({ source: alertId, target: endpointId, label: "on", color: "var(--text-muted)" });
   });
 
   // Processes from sysmon timeline entries
@@ -192,7 +192,7 @@ function ChainTooltip({ node, x, y }: TooltipState) {
         position: "absolute",
         left: x,
         top: y,
-        background: "#0a1120",
+        background: "var(--bg-primary)",
         border: `1px solid ${node.color}55`,
         borderRadius: 8,
         padding: "8px 12px",
@@ -219,7 +219,7 @@ function ChainTooltip({ node, x, y }: TooltipState) {
         style={{
           fontSize: 11,
           fontWeight: 700,
-          color: "#e2e8f0",
+          color: "var(--text-primary)",
           fontFamily: "'Fira Code', monospace",
           wordBreak: "break-all",
         }}
@@ -390,11 +390,11 @@ export default function AttackChainGraph({ replayData, width, height = 360 }: Pr
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          color: "#334155",
+          color: "var(--text-muted)",
           fontSize: 12,
           fontFamily: "'Fira Code', monospace",
           background: "linear-gradient(135deg, #0d1629, #0a1120)",
-          border: "1px solid #1e293b",
+          border: "1px solid var(--border-color)",
           borderRadius: 14,
         }}
       >
@@ -410,7 +410,7 @@ export default function AttackChainGraph({ replayData, width, height = 360 }: Pr
         position: "relative",
         height,
         background: "linear-gradient(135deg, #0d1629, #0a1120)",
-        border: "1px solid #1e293b",
+        border: "1px solid var(--border-color)",
         borderRadius: 14,
         overflow: "hidden",
         userSelect: "none",
@@ -428,7 +428,7 @@ export default function AttackChainGraph({ replayData, width, height = 360 }: Pr
           fontSize: 9,
           fontWeight: 700,
           letterSpacing: 1.8,
-          color: "#475569",
+          color: "var(--text-secondary)",
           textTransform: "uppercase",
           pointerEvents: "none",
         }}
@@ -487,7 +487,7 @@ export default function AttackChainGraph({ replayData, width, height = 360 }: Pr
                   return (
                     <g transform={`translate(${mx},${my})`}>
                       <rect x="-22" y="-8" width="44" height="16" rx="3"
-                        fill="#0a1120" stroke="#1e293b" strokeWidth="1" />
+                        fill="var(--bg-primary)" stroke="#1e293b" strokeWidth="1" />
                       <text textAnchor="middle" dominantBaseline="central"
                         fontSize="8" fill={e.color} fontFamily="'Fira Code', monospace"
                         fontWeight="700" style={{ textTransform: "uppercase" }}>
@@ -515,7 +515,7 @@ export default function AttackChainGraph({ replayData, width, height = 360 }: Pr
                 onMouseLeave={handleLeave}
               >
                 {/* Outer ring */}
-                <circle r={cfg.size} fill="#0a1120" stroke={n.color}
+                <circle r={cfg.size} fill="var(--bg-primary)" stroke={n.color}
                   strokeWidth={1.8} filter="url(#acg-glow)" />
                 {/* Inner fill */}
                 <circle r={cfg.size - 5} fill={n.color} opacity={0.14} />
@@ -564,7 +564,7 @@ export default function AttackChainGraph({ replayData, width, height = 360 }: Pr
               gap: 4,
               fontSize: 9,
               fontFamily: "'Fira Code', monospace",
-              color: "#475569",
+              color: "var(--text-secondary)",
               fontWeight: 700,
             }}
           >

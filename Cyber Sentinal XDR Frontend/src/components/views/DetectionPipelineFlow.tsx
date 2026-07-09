@@ -60,9 +60,9 @@ const MODEL_WEIGHTS: Record<string, number> = {
 };
 
 const MODEL_META: Record<string, { label: string; color: string; icon: string }> = {
-  network: { label: "Network",  color: "#00d4ff", icon: "◆" },
+  network: { label: "Network",  color: "var(--accent-cyan)", icon: "◆" },
   user:    { label: "User",     color: "#f97316", icon: "◉" },
-  system:  { label: "System",   color: "#8b5cf6", icon: "▲" },
+  system:  { label: "System",   color: "var(--accent-purple)", icon: "▲" },
   malware: { label: "Malware",  color: "#dc2626", icon: "☣" },
 };
 
@@ -245,7 +245,7 @@ function ModelCard({ model, isPrimary }: { model: ModelScore; isPrimary: boolean
             }}
           >
             {(model.score * 100).toFixed(0)}
-            <span style={{ fontSize: 11, color: "#64748b", fontWeight: 400, marginLeft: 2 }}>
+            <span style={{ fontSize: 11, color: "var(--text-muted)", fontWeight: 400, marginLeft: 2 }}>
               /100
             </span>
           </div>
@@ -254,8 +254,8 @@ function ModelCard({ model, isPrimary }: { model: ModelScore; isPrimary: boolean
           <div
             style={{
               height: 5,
-              background: "#0a1120",
-              border: "1px solid #1e293b",
+              background: "var(--bg-primary)",
+              border: "1px solid var(--border-color)",
               borderRadius: 3,
               overflow: "hidden",
               marginBottom: 6,
@@ -296,7 +296,7 @@ function ModelCard({ model, isPrimary }: { model: ModelScore; isPrimary: boolean
         <div
           style={{
             fontSize: 11,
-            color: "#334155",
+            color: "var(--text-muted)",
             fontStyle: "italic",
             marginTop: 4,
           }}
@@ -313,7 +313,7 @@ function ModelCard({ model, isPrimary }: { model: ModelScore; isPrimary: boolean
           right: 10,
           fontSize: 8,
           fontFamily: "'Fira Code', monospace",
-          color: "#334155",
+          color: "var(--text-muted)",
           fontWeight: 700,
         }}
       >
@@ -370,7 +370,7 @@ function FusionBreakdown({
             fontSize: 9,
             fontWeight: 800,
             letterSpacing: 1.8,
-            color: "#475569",
+            color: "var(--text-secondary)",
             textTransform: "uppercase",
           }}
         >
@@ -409,14 +409,14 @@ function FusionBreakdown({
                 }}
               >
                 <span style={{ color: m.color, fontWeight: 700 }}>{m.label}</span>
-                <span style={{ color: "#64748b" }}>{(m.score * 100).toFixed(0)}</span>
-                <span style={{ color: "#334155" }}>x{m.weight.toFixed(2)}</span>
-                <span style={{ color: "#334155" }}>=</span>
+                <span style={{ color: "var(--text-muted)" }}>{(m.score * 100).toFixed(0)}</span>
+                <span style={{ color: "var(--text-muted)" }}>x{m.weight.toFixed(2)}</span>
+                <span style={{ color: "var(--text-muted)" }}>=</span>
                 <div
                   style={{
                     height: 4,
-                    background: "#0a1120",
-                    border: "1px solid #1e293b",
+                    background: "var(--bg-primary)",
+                    border: "1px solid var(--border-color)",
                     borderRadius: 2,
                     overflow: "hidden",
                   }}
@@ -452,11 +452,11 @@ function FusionBreakdown({
           fontFamily: "'Fira Code', monospace",
         }}
       >
-        <span style={{ color: "#64748b" }}>Score</span>
+        <span style={{ color: "var(--text-muted)" }}>Score</span>
         <span style={{ color: sc, fontWeight: 700 }}>
           {(totalScore * 100).toFixed(1)}
         </span>
-        <span style={{ color: "#334155" }}>{thresholdMet}</span>
+        <span style={{ color: "var(--text-muted)" }}>{thresholdMet}</span>
         <span
           style={{
             marginLeft: "auto",
@@ -508,7 +508,7 @@ function AlertBox({
             fontSize: 9,
             fontWeight: 700,
             letterSpacing: 1.5,
-            color: "#475569",
+            color: "var(--text-secondary)",
             textTransform: "uppercase",
             marginBottom: 4,
           }}
@@ -594,7 +594,7 @@ function ResponseBox({ actions }: { actions: string[] }) {
             fontSize: 9,
             fontWeight: 700,
             letterSpacing: 1.5,
-            color: "#475569",
+            color: "var(--text-secondary)",
             textTransform: "uppercase",
             marginBottom: 6,
           }}
@@ -620,7 +620,7 @@ function ResponseBox({ actions }: { actions: string[] }) {
             </span>
           ))}
           {actions.length > 5 && (
-            <span style={{ fontSize: 10, color: "#475569" }}>
+            <span style={{ fontSize: 10, color: "var(--text-secondary)" }}>
               +{actions.length - 5} more
             </span>
           )}
@@ -745,14 +745,14 @@ export default function DetectionPipelineFlow({
           gap: 8,
         }}
       >
-        <span style={{ fontSize: 13, color: "#00d4ff" }}>◈</span>
+        <span style={{ fontSize: 13, color: "var(--accent-cyan)" }}>◈</span>
         <span
           style={{
             fontFamily: "'Fira Code', monospace",
             fontSize: 9,
             fontWeight: 700,
             letterSpacing: 1.8,
-            color: "#475569",
+            color: "var(--text-secondary)",
             textTransform: "uppercase",
           }}
         >
@@ -764,7 +764,7 @@ export default function DetectionPipelineFlow({
             fontSize: 9,
             fontWeight: 700,
             letterSpacing: 0.8,
-            color: "#334155",
+            color: "var(--text-muted)",
             fontFamily: "'Fira Code', monospace",
           }}
         >
@@ -797,7 +797,7 @@ export default function DetectionPipelineFlow({
           >
             Endpoint Telemetry
           </span>
-          <span style={{ fontSize: 10, color: "#334155", marginLeft: "auto" }}>
+          <span style={{ fontSize: 10, color: "var(--text-muted)", marginLeft: "auto" }}>
             Network · System · User · Process
           </span>
         </div>
@@ -808,7 +808,7 @@ export default function DetectionPipelineFlow({
         <div
           style={{
             background: "rgba(0,0,0,0.2)",
-            border: "1px solid #1e293b",
+            border: "1px solid var(--border-color)",
             borderRadius: 10,
             padding: "12px",
           }}
@@ -819,7 +819,7 @@ export default function DetectionPipelineFlow({
               fontSize: 8,
               fontWeight: 700,
               letterSpacing: 1.5,
-              color: "#334155",
+              color: "var(--text-muted)",
               textTransform: "uppercase",
               marginBottom: 10,
             }}

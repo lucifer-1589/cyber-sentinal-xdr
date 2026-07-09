@@ -239,7 +239,7 @@ export default function NodeDetailPanel({
 
         {/* Threat score as percentage if available */}
         {node.score != null && (
-          <div style={{ marginTop: 8, fontSize: 11, color: "#64748b", fontFamily: "'Fira Code', monospace" }}>
+          <div style={{ marginTop: 8, fontSize: 11, color: "var(--text-muted)", fontFamily: "'Fira Code', monospace" }}>
             Threat score:{" "}
             <span style={{ color: sev, fontWeight: 700 }}>{node.score}%</span>
           </div>
@@ -332,7 +332,7 @@ export default function NodeDetailPanel({
 
             {/* Threat score progress bar */}
             <div>
-              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 10, color: "#64748b", marginBottom: 4, fontFamily: "'Fira Code', monospace" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 10, color: "var(--text-muted)", marginBottom: 4, fontFamily: "'Fira Code', monospace" }}>
                 <span>THREAT SCORE</span>
                 <span style={{ color: sev, fontWeight: 700 }}>{node.risk ?? 0}%</span>
               </div>
@@ -362,37 +362,37 @@ export default function NodeDetailPanel({
             >
               {node.attack_type && (
                 <>
-                  <span style={{ color: "#64748b", whiteSpace: "nowrap" }}>Attack type</span>
+                  <span style={{ color: "var(--text-muted)", whiteSpace: "nowrap" }}>Attack type</span>
                   <span style={{ color: sev, fontWeight: 700 }}>{node.attack_type}</span>
                 </>
               )}
               {(node.endpoint_id || node.id) && (
                 <>
-                  <span style={{ color: "#64748b", whiteSpace: "nowrap" }}>Endpoint</span>
-                  <span style={{ color: "#94a3b8" }}>{node.endpoint_id ?? node.id}</span>
+                  <span style={{ color: "var(--text-muted)", whiteSpace: "nowrap" }}>Endpoint</span>
+                  <span style={{ color: "var(--text-secondary)" }}>{node.endpoint_id ?? node.id}</span>
                 </>
               )}
               {(node.src_ip || node.ip) && (
                 <>
-                  <span style={{ color: "#64748b", whiteSpace: "nowrap" }}>Source IP</span>
-                  <span style={{ color: "#00d4ff" }}>{node.src_ip || node.ip}</span>
+                  <span style={{ color: "var(--text-muted)", whiteSpace: "nowrap" }}>Source IP</span>
+                  <span style={{ color: "var(--accent-cyan)" }}>{node.src_ip || node.ip}</span>
                 </>
               )}
               {node.dst_ip && (
                 <>
-                  <span style={{ color: "#64748b", whiteSpace: "nowrap" }}>Dest IP</span>
-                  <span style={{ color: "#00d4ff" }}>{node.dst_ip}</span>
+                  <span style={{ color: "var(--text-muted)", whiteSpace: "nowrap" }}>Dest IP</span>
+                  <span style={{ color: "var(--accent-cyan)" }}>{node.dst_ip}</span>
                 </>
               )}
               {node.timestamp && (
                 <>
-                  <span style={{ color: "#64748b", whiteSpace: "nowrap" }}>Time</span>
-                  <span style={{ color: "#94a3b8" }}>{formatTimestamp(node.timestamp)}</span>
+                  <span style={{ color: "var(--text-muted)", whiteSpace: "nowrap" }}>Time</span>
+                  <span style={{ color: "var(--text-secondary)" }}>{formatTimestamp(node.timestamp)}</span>
                 </>
               )}
               {node.mitre_technique && (
                 <>
-                  <span style={{ color: "#64748b", whiteSpace: "nowrap" }}>MITRE</span>
+                  <span style={{ color: "var(--text-muted)", whiteSpace: "nowrap" }}>MITRE</span>
                   <span style={{ color: "#a78bfa", fontWeight: 700 }}>{node.mitre_technique}</span>
                 </>
               )}
@@ -400,7 +400,7 @@ export default function NodeDetailPanel({
 
             {/* Contributing models as chips */}
             <div>
-              <div style={{ fontSize: 10, color: "#64748b", marginBottom: 6, fontFamily: "'Fira Code', monospace", letterSpacing: 1 }}>
+              <div style={{ fontSize: 10, color: "var(--text-muted)", marginBottom: 6, fontFamily: "'Fira Code', monospace", letterSpacing: 1 }}>
                 CONTRIBUTING MODELS
               </div>
               <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
@@ -435,10 +435,10 @@ export default function NodeDetailPanel({
                 style={{
                   padding: "14px 18px",
                   background: "rgba(71,85,105,0.08)",
-                  border: "1px solid #1e293b",
+                  border: "1px solid var(--border-color)",
                   borderRadius: 8,
                   fontSize: 13,
-                  color: "#94a3b8",
+                  color: "var(--text-secondary)",
                   lineHeight: 1.6,
                   fontStyle: "italic",
                   margin: "8px 0",
@@ -463,8 +463,8 @@ export default function NodeDetailPanel({
                         borderRadius: 8,
                       }}
                     >
-                      <span style={{ fontSize: 18, lineHeight: 1, color: "#94a3b8", flexShrink: 0 }}>ℹ</span>
-                      <div style={{ fontSize: 12, color: "#94a3b8", lineHeight: 1.5 }}>
+                      <span style={{ fontSize: 18, lineHeight: 1, color: "var(--text-secondary)", flexShrink: 0 }}>ℹ</span>
+                      <div style={{ fontSize: 12, color: "var(--text-secondary)", lineHeight: 1.5 }}>
                         SHAP explanation not available for this event.
                       </div>
                     </div>
@@ -478,7 +478,7 @@ export default function NodeDetailPanel({
                           border: "1px solid rgba(59,130,246,0.2)",
                           borderRadius: 8,
                           fontSize: 12,
-                          color: "#94a3b8",
+                          color: "var(--text-secondary)",
                           lineHeight: 1.6,
                         }}
                       >
@@ -491,7 +491,7 @@ export default function NodeDetailPanel({
                               {src}
                             </span>
                             {node.risk != null && (
-                              <span style={{ color: "#64748b" }}>
+                              <span style={{ color: "var(--text-muted)" }}>
                                 {" "}({(node.risk / 100).toFixed(2)})
                               </span>
                             )}
@@ -504,7 +504,7 @@ export default function NodeDetailPanel({
                     {/* SHAP reason strings from node if available */}
                     {node.shap_reasons && node.shap_reasons.length > 0 && (
                       <div>
-                        <div style={{ fontSize: 10, color: "#64748b", marginBottom: 6, fontFamily: "'Fira Code', monospace", letterSpacing: 1 }}>
+                        <div style={{ fontSize: 10, color: "var(--text-muted)", marginBottom: 6, fontFamily: "'Fira Code', monospace", letterSpacing: 1 }}>
                           DETECTION REASONS
                         </div>
                         {node.shap_reasons.map((r, i) => (
@@ -634,7 +634,7 @@ export default function NodeDetailPanel({
                       <td
                         style={{
                           padding: "6px 8px 6px 0",
-                          color: "#64748b",
+                          color: "var(--text-muted)",
                           whiteSpace: "nowrap",
                           verticalAlign: "top",
                           width: "38%",
@@ -647,7 +647,7 @@ export default function NodeDetailPanel({
                       <td
                         style={{
                           padding: "6px 0 6px 8px",
-                          color: "#94a3b8",
+                          color: "var(--text-secondary)",
                           wordBreak: "break-all",
                           verticalAlign: "top",
                         }}

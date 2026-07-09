@@ -52,13 +52,13 @@ interface EventConfig {
 }
 
 const EVENT_CONFIG: Record<TimelineEvent["event_type"], EventConfig> = {
-  network_anomaly: { icon: "🌐", color: "#00d4ff",  label: "Network Anomaly"  },
-  system_anomaly:  { icon: "💻", color: "#f59e0b",  label: "System Anomaly"   },
+  network_anomaly: { icon: "🌐", color: "var(--accent-cyan)",  label: "Network Anomaly"  },
+  system_anomaly:  { icon: "💻", color: "var(--accent-amber)",  label: "System Anomaly"   },
   fusion_alert:    { icon: "⚡", color: "#ef4444",  label: "Fusion Alert"     },
   malware_alert:   { icon: "🦠", color: "#dc2626",  label: "Malware Alert"    },
   sysmon_alert:    { icon: "🔍", color: "#a78bfa",  label: "Sysmon Alert"     },
   response_action: { icon: "🛡️", color: "#22c55e",  label: "Response Action"  },
-  user_anomaly:    { icon: "👤", color: "#f59e0b",  label: "User Anomaly"     },
+  user_anomaly:    { icon: "👤", color: "var(--accent-amber)",  label: "User Anomaly"     },
 };
 
 // Severity colors for fusion_alert color override
@@ -219,9 +219,9 @@ function ReplayStepRow({
               fontSize: 9,
               fontWeight: 700,
               letterSpacing: 0.8,
-              color: "#475569",
-              background: "#0d1629",
-              border: "1px solid #1e293b",
+              color: "var(--text-secondary)",
+              background: "var(--bg-secondary)",
+              border: "1px solid var(--border-color)",
               borderRadius: 5,
               padding: "1px 6px",
               flexShrink: 0,
@@ -292,7 +292,7 @@ function ReplayStepRow({
               marginLeft: "auto",
               fontFamily: "'Fira Code', monospace",
               fontSize: 9,
-              color: "#334155",
+              color: "var(--text-muted)",
               flexShrink: 0,
             }}
           >
@@ -328,7 +328,7 @@ function ReplayStepRow({
               <span
                 style={{
                   fontSize: 9,
-                  color: "#f59e0b",
+                  color: "var(--accent-amber)",
                   fontFamily: "'Fira Code', monospace",
                 }}
               >
@@ -339,7 +339,7 @@ function ReplayStepRow({
               <span
                 style={{
                   fontSize: 9,
-                  color: "#64748b",
+                  color: "var(--text-muted)",
                   fontStyle: "italic",
                 }}
               >
@@ -424,7 +424,7 @@ export default function ReplayTimeline({
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          color: "#334155",
+          color: "var(--text-muted)",
           fontSize: 13,
           fontStyle: "italic",
           padding: 24,
@@ -461,7 +461,7 @@ export default function ReplayTimeline({
       />
 
       {events.map((ev) => {
-        const cfg = EVENT_CONFIG[ev.event_type] ?? { icon: "●", color: "#64748b", label: ev.event_type };
+        const cfg = EVENT_CONFIG[ev.event_type] ?? { icon: "●", color: "var(--text-muted)", label: ev.event_type };
 
         // Override fusion_alert color by severity
         let dotColor = cfg.color;
@@ -568,9 +568,9 @@ export default function ReplayTimeline({
                     fontSize: 9,
                     fontWeight: 700,
                     letterSpacing: 0.8,
-                    color: "#475569",
-                    background: "#0d1629",
-                    border: "1px solid #1e293b",
+                    color: "var(--text-secondary)",
+                    background: "var(--bg-secondary)",
+                    border: "1px solid var(--border-color)",
                     borderRadius: 5,
                     padding: "1px 6px",
                     flexShrink: 0,
@@ -658,7 +658,7 @@ export default function ReplayTimeline({
                     marginLeft: "auto",
                     fontFamily: "'Fira Code', monospace",
                     fontSize: 9,
-                    color: "#334155",
+                    color: "var(--text-muted)",
                     flexShrink: 0,
                   }}
                 >
@@ -713,7 +713,7 @@ export default function ReplayTimeline({
                     <span
                       style={{
                         fontSize: 9,
-                        color: "#475569",
+                        color: "var(--text-secondary)",
                         fontFamily: "monospace",
                       }}
                     >

@@ -18,7 +18,7 @@ import HelpPage from './pages/HelpPage';
 import PrivacyPolicyPage from './pages/PrivacyPolicyPage';
 import './styles/global.css';
 import './App.css';
-import { useTheme } from './hooks/useTheme';
+import { ThemeProvider } from './context/ThemeContext';
 
 /**
  * RootRedirect — decides where "/" lands based on auth state.
@@ -102,11 +102,8 @@ function AnimatedRoutes() {
 }
 
 function App() {
-  // Initialize theme from localStorage — sets data-theme on document.documentElement
-  // so all CSS [data-theme="..."] selectors in theme.css activate for every page.
-  useTheme();
-
   return (
+    <ThemeProvider>
     <BrowserRouter>
       <AuthProvider>
         {/*
@@ -132,6 +129,7 @@ function App() {
         <AnimatedRoutes />
       </AuthProvider>
     </BrowserRouter>
+    </ThemeProvider>
   );
 }
 

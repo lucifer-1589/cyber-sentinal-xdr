@@ -5,6 +5,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'react-hot-toast';
 import { getPendingMFARecoveryRequests, approveMFARecovery } from '../../../services/authService';
+import DualOrbitLoader from '../../shared/DualOrbitLoader';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 interface MFARecoveryRequest {
@@ -447,17 +448,8 @@ export default function MFARecoveryPanel() {
         </div>
 
         {loading ? (
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '32px 0', gap: 10 }}>
-            <motion.div
-              animate={{ rotate: 360 }}
-              transition={{ duration: 0.9, repeat: Infinity, ease: 'linear' }}
-              style={{ fontSize: 18, color: '#6b8fa3' }}
-            >
-              ⟳
-            </motion.div>
-            <span style={{ color: '#6b8fa3', fontSize: 12, fontFamily: "'Fira Code', monospace" }}>
-              Loading requests...
-            </span>
+          <div style={{ display: 'flex', justifyContent: 'center', padding: '36px 0' }}>
+            <DualOrbitLoader size={44} label="Loading requests..." />
           </div>
         ) : requests.length === 0 ? (
           <EmptyState />

@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import ThemeToggle from "../ThemeToggle";
 
 export type ViewId =
   | "overview"
@@ -116,7 +117,7 @@ export default function Sidebar({
   ) => {
     const isActive = activeView === item.id;
     const isEndpoints = item.id === "endpoints";
-    const activeBarColor = isActive ? "#3b82f6" : isEndpoints && hasResponseRequired ? "#ef4444" : "transparent";
+    const activeBarColor = isActive ? "var(--accent-cyan)" : isEndpoints && hasResponseRequired ? "#ef4444" : "transparent";
     return (
       <motion.div
         key={item.id}
@@ -152,7 +153,7 @@ export default function Sidebar({
             padding: collapsed ? "12px 0" : "12px 16px",
             justifyContent: collapsed ? "center" : "flex-start",
             background: isActive
-              ? "linear-gradient(90deg, #3b82f61a 0%, transparent 100%)"
+              ? "linear-gradient(90deg, rgba(47,224,224,0.10) 0%, transparent 100%)"
               : isEndpoints && hasResponseRequired
               ? "rgba(220,38,38,0.06)"
               : "transparent",
@@ -169,10 +170,10 @@ export default function Sidebar({
           style={{
             fontSize: 18,
             color: isActive
-              ? "#3b82f6"
+              ? "var(--accent-cyan)"
               : isEndpoints && hasResponseRequired
               ? "#ff6688"
-              : "#475569",
+              : "var(--text-muted)",
             flexShrink: 0,
             transition: "color 0.15s",
             lineHeight: 1,
@@ -192,10 +193,10 @@ export default function Sidebar({
                 fontSize: 14,
                 fontWeight: isActive ? 700 : 500,
                 color: isActive
-                  ? "#e2e8f0"
+                  ? "var(--text-primary)"
                   : isEndpoints && hasResponseRequired
                   ? "#fca5a5"
-                  : "#64748b",
+                  : "var(--text-muted)",
                 transition: "color 0.15s",
                 flex: 1,
                 textAlign: "left",
@@ -303,14 +304,15 @@ export default function Sidebar({
 
   return (
     <motion.div
+      data-sidebar="true"
       onMouseEnter={() => setCollapsed(false)}
       onMouseLeave={() => setCollapsed(true)}
       animate={{ width: collapsed ? 80 : 250 }}
       transition={{ duration: 0.3, ease: [0.4, 0, 0.2, 1] }}
       style={{
         minHeight: "100vh",
-        background: "linear-gradient(180deg, #0d1629 0%, #0a1120 100%)",
-        borderRight: "1px solid #1e293b",
+        background: "var(--bg-sidebar)",
+        borderRight: "1px solid var(--border-color)",
         display: "flex",
         flexDirection: "column",
         flexShrink: 0,
@@ -323,7 +325,7 @@ export default function Sidebar({
       <div
         style={{
           padding: collapsed ? "20px 0" : "20px 16px",
-          borderBottom: "1px solid #1e293b",
+          borderBottom: "1px solid var(--border-color)",
           display: "flex",
           alignItems: "center",
           gap: 10,
@@ -337,14 +339,14 @@ export default function Sidebar({
             width: 42,
             height: 42,
             borderRadius: 10,
-            background: "#0a0e1a",
+            background: "var(--bg-primary)",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
             flexShrink: 0,
-            boxShadow: "0 0 16px rgba(0,212,255,0.35)",
+            boxShadow: "var(--shadow-glow-cyan)",
             overflow: "hidden",
-            border: "1px solid rgba(0,212,255,0.2)",
+            border: "1px solid var(--border-color-strong)",
           }}
         >
           <img
@@ -362,10 +364,10 @@ export default function Sidebar({
               exit={{ opacity: 0, x: -10 }}
               transition={{ duration: 0.2 }}
             >
-              <div style={{ color: "#f1f5f9", fontWeight: 800, fontSize: 14, letterSpacing: 0.5, whiteSpace: "nowrap" }}>
+              <div style={{ color: "var(--text-heading)", fontWeight: 800, fontSize: 14, letterSpacing: 0.5, whiteSpace: "nowrap" }}>
                 CYBER SENTINEL
               </div>
-              <div style={{ color: "#3b82f6", fontSize: 10, fontWeight: 700, letterSpacing: 2, marginTop: 1, whiteSpace: "nowrap" }}>
+              <div style={{ color: "var(--accent-cyan)", fontSize: 10, fontWeight: 700, letterSpacing: 2, marginTop: 1, whiteSpace: "nowrap" }}>
                 XDR PLATFORM
               </div>
             </motion.div>
@@ -377,7 +379,7 @@ export default function Sidebar({
       <div
         style={{
           padding: collapsed ? "12px 0" : "12px 16px",
-          borderBottom: "1px solid #1e293b",
+          borderBottom: "1px solid var(--border-color)",
           display: "flex",
           alignItems: "center",
           gap: 8,
@@ -391,7 +393,7 @@ export default function Sidebar({
             width: 8,
             height: 8,
             borderRadius: "50%",
-            background: isMonitoring ? "#22c55e" : "#475569",
+            background: isMonitoring ? "#22c55e" : "var(--text-muted)",
             boxShadow: isMonitoring ? "0 0 8px #22c55e" : "none",
             animation: isMonitoring ? "xdr-pulse 1.4s ease-in-out infinite" : "none",
             flexShrink: 0,
@@ -408,7 +410,7 @@ export default function Sidebar({
               style={{
                 fontSize: 11,
                 fontWeight: 700,
-                color: isMonitoring ? "#22c55e" : "#475569",
+                color: isMonitoring ? "#22c55e" : "var(--text-muted)",
                 letterSpacing: 1,
                 textTransform: "uppercase",
                 whiteSpace: "nowrap",
@@ -428,10 +430,10 @@ export default function Sidebar({
         })}
       </nav>
 
-      {/* Bottom section — Profile, Settings, About, User Card */}
+      {/* Bottom section — Theme Toggle, Profile, Settings, About, User Card */}
       <div
         style={{
-          borderTop: "1px solid #1e293b",
+          borderTop: "1px solid var(--border-color)",
           paddingTop: 8,
           paddingBottom: 8,
         }}
@@ -457,7 +459,7 @@ export default function Sidebar({
                       top: 0,
                       bottom: 0,
                       width: 3,
-                      background: "#3b82f6",
+                      background: "var(--accent-cyan)",
                       borderRadius: "0 2px 2px 0",
                     }}
                     transition={{ type: "spring", stiffness: 400, damping: 35 }}
@@ -475,7 +477,7 @@ export default function Sidebar({
                     padding: collapsed ? "10px 0" : "10px 16px",
                     justifyContent: collapsed ? "center" : "flex-start",
                     background: isActive
-                      ? "linear-gradient(90deg, #3b82f61a 0%, transparent 100%)"
+                      ? "linear-gradient(90deg, rgba(47,224,224,0.10) 0%, transparent 100%)"
                       : "transparent",
                     borderLeft: "3px solid transparent",
                     border: "none",
@@ -487,7 +489,7 @@ export default function Sidebar({
                   <span
                     style={{
                       fontSize: 16,
-                      color: isActive ? "#3b82f6" : "#475569",
+                      color: isActive ? "var(--accent-cyan)" : "var(--text-muted)",
                       flexShrink: 0,
                       transition: "color 0.15s",
                       lineHeight: 1,
@@ -506,7 +508,7 @@ export default function Sidebar({
                         style={{
                           fontSize: 13,
                           fontWeight: isActive ? 700 : 500,
-                          color: isActive ? "#e2e8f0" : "#64748b",
+                          color: isActive ? "var(--text-primary)" : "var(--text-muted)",
                           transition: "color 0.15s",
                           flex: 1,
                           textAlign: "left",
@@ -524,13 +526,18 @@ export default function Sidebar({
             );
           })}
 
+        {/* Theme Toggle */}
+        <div style={{ padding: collapsed ? "0" : "0 4px" }}>
+          <ThemeToggle compact={collapsed} />
+        </div>
+
         {/* User card + Sign Out */}
         <div
           style={{
             margin: collapsed ? "8px 6px 0" : "8px 10px 0",
             borderRadius: 10,
-            background: "rgba(0,20,40,0.5)",
-            border: "1px solid rgba(0,212,255,0.1)",
+            background: "var(--bg-card)",
+            border: "1px solid var(--border-color)",
             padding: collapsed ? "10px 0" : "10px 12px",
             display: "flex",
             flexDirection: collapsed ? "column" : "row",
@@ -577,7 +584,7 @@ export default function Sidebar({
                   style={{
                     fontSize: 13,
                     fontWeight: 700,
-                    color: "#e0f4ff",
+                    color: "var(--text-primary)",
                     overflow: "hidden",
                     textOverflow: "ellipsis",
                     whiteSpace: "nowrap",

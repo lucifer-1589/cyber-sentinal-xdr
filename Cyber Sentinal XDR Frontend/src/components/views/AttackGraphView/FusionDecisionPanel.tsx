@@ -188,7 +188,7 @@ export default function FusionDecisionPanel({ fusionAlert }: FusionDecisionPanel
       <div
         style={{
           background: "linear-gradient(135deg, #0d1629, #0a1120)",
-          border: "1px solid #1e293b",
+          border: "1px solid var(--border-color)",
           borderRadius: 14,
           overflow: "hidden",
         }}
@@ -197,7 +197,7 @@ export default function FusionDecisionPanel({ fusionAlert }: FusionDecisionPanel
         <div
           style={{
             padding: "12px 16px",
-            borderBottom: "1px solid #1e293b",
+            borderBottom: "1px solid var(--border-color)",
             display: "flex",
             alignItems: "center",
             gap: 8,
@@ -210,7 +210,7 @@ export default function FusionDecisionPanel({ fusionAlert }: FusionDecisionPanel
               fontSize: 10,
               fontWeight: 700,
               letterSpacing: 1.5,
-              color: "#475569",
+              color: "var(--text-secondary)",
               textTransform: "uppercase",
             }}
           >
@@ -231,7 +231,7 @@ export default function FusionDecisionPanel({ fusionAlert }: FusionDecisionPanel
     <div
       style={{
         background: "linear-gradient(135deg, #0d1629, #0a1120)",
-        border: "1px solid #1e293b",
+        border: "1px solid var(--border-color)",
         borderRadius: 14,
         overflow: "hidden",
         display: "flex",
@@ -242,7 +242,7 @@ export default function FusionDecisionPanel({ fusionAlert }: FusionDecisionPanel
       <div
         style={{
           padding: "12px 16px",
-          borderBottom: "1px solid #1e293b",
+          borderBottom: "1px solid var(--border-color)",
           display: "flex",
           alignItems: "center",
           gap: 8,
@@ -255,7 +255,7 @@ export default function FusionDecisionPanel({ fusionAlert }: FusionDecisionPanel
             fontSize: 10,
             fontWeight: 700,
             letterSpacing: 1.5,
-            color: "#475569",
+            color: "var(--text-secondary)",
             textTransform: "uppercase",
             flex: 1,
           }}
@@ -302,7 +302,7 @@ export default function FusionDecisionPanel({ fusionAlert }: FusionDecisionPanel
                 fontSize: 8,
                 fontWeight: 700,
                 letterSpacing: 1.5,
-                color: "#334155",
+                color: "var(--text-muted)",
                 textTransform: "uppercase",
                 marginBottom: 3,
               }}
@@ -333,7 +333,7 @@ export default function FusionDecisionPanel({ fusionAlert }: FusionDecisionPanel
                   fontSize: 8,
                   fontWeight: 700,
                   letterSpacing: 1.5,
-                  color: "#334155",
+                  color: "var(--text-muted)",
                   textTransform: "uppercase",
                   marginBottom: 3,
                 }}
@@ -396,7 +396,7 @@ export default function FusionDecisionPanel({ fusionAlert }: FusionDecisionPanel
             fontSize: 8,
             fontWeight: 700,
             letterSpacing: 1.8,
-            color: "#334155",
+            color: "var(--text-muted)",
             textTransform: "uppercase",
             marginBottom: 2,
           }}
@@ -447,9 +447,9 @@ export default function FusionDecisionPanel({ fusionAlert }: FusionDecisionPanel
                     fontSize: 8,
                     fontWeight: 700,
                     letterSpacing: 0.5,
-                    color: "#475569",
-                    background: "#1e293b",
-                    border: "1px solid #334155",
+                    color: "var(--text-secondary)",
+                    background: "var(--bg-card)",
+                    border: "1px solid var(--border-color)",
                     borderRadius: 4,
                     padding: "1px 5px",
                   }}
@@ -476,8 +476,8 @@ export default function FusionDecisionPanel({ fusionAlert }: FusionDecisionPanel
               <div
                 style={{
                   height: 5,
-                  background: "#0d1629",
-                  border: "1px solid #1e293b",
+                  background: "var(--bg-secondary)",
+                  border: "1px solid var(--border-color)",
                   borderRadius: 3,
                   overflow: "hidden",
                   marginBottom: 2,
@@ -509,7 +509,7 @@ export default function FusionDecisionPanel({ fusionAlert }: FusionDecisionPanel
                   style={{
                     fontFamily: "'Fira Code', monospace",
                     fontSize: 8,
-                    color: "#334155",
+                    color: "var(--text-muted)",
                     letterSpacing: 0.5,
                     flexShrink: 0,
                   }}
@@ -520,7 +520,7 @@ export default function FusionDecisionPanel({ fusionAlert }: FusionDecisionPanel
                   style={{
                     flex: 1,
                     height: 3,
-                    background: "#0a1120",
+                    background: "var(--bg-primary)",
                     borderRadius: 2,
                     overflow: "hidden",
                   }}
@@ -557,7 +557,7 @@ export default function FusionDecisionPanel({ fusionAlert }: FusionDecisionPanel
       {/* ── Footer: total score reconfirmation ── */}
       <div
         style={{
-          borderTop: "1px solid #1e293b",
+          borderTop: "1px solid var(--border-color)",
           padding: "10px 16px",
           display: "flex",
           justifyContent: "space-between",
@@ -570,7 +570,7 @@ export default function FusionDecisionPanel({ fusionAlert }: FusionDecisionPanel
             fontSize: 9,
             fontWeight: 700,
             letterSpacing: 1.2,
-            color: "#334155",
+            color: "var(--text-muted)",
             textTransform: "uppercase",
           }}
         >

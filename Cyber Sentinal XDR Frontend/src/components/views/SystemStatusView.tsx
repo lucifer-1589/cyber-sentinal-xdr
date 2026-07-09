@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { authAxios } from "../../services/authService";
 import { BACKEND_URL } from "../../config";
+import DualOrbitLoader from "../shared/DualOrbitLoader";
 
 interface AgentStatus {
   name: string;
@@ -85,12 +86,12 @@ export default function SystemStatusView({ isMonitoring }: { isMonitoring: boole
     if (v === "ok" || v === "connected" || v === "running" || v === "online" || v === "active") return "#22c55e";
     if (v === "error" || v === "disconnected" || v === "down" || v === "stopped") return "#dc2626";
     if (v === "degraded" || v === "warning") return "#d97706";
-    return "#475569";
+    return "var(--text-secondary)";
   };
 
   const panel: React.CSSProperties = {
-    background: "linear-gradient(135deg, #1e293b 0%, #162032 100%)",
-    border: "1px solid #1e293b",
+    background: "var(--bg-card)",
+    border: "1px solid var(--border-color)",
     borderRadius: 14,
     padding: 20,
   };
@@ -105,16 +106,16 @@ export default function SystemStatusView({ isMonitoring }: { isMonitoring: boole
       {/* Header */}
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         <div>
-          <h2 style={{ margin: 0, fontSize: 20, fontWeight: 800, color: "#f1f5f9", letterSpacing: -0.5 }}>
+          <h2 style={{ margin: 0, fontSize: 20, fontWeight: 800, color: "var(--text-primary)", letterSpacing: -0.5 }}>
             System Status
           </h2>
-          <p style={{ margin: "4px 0 0", color: "#475569", fontSize: 13 }}>
+          <p style={{ margin: "4px 0 0", color: "var(--text-secondary)", fontSize: 13 }}>
             Backend health, agent status, and MongoDB storage
           </p>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
           {lastPoll && (
-            <span style={{ color: "#334155", fontSize: 11 }}>
+            <span style={{ color: "var(--text-muted)", fontSize: 11 }}>
               Last polled: {lastPoll.toLocaleTimeString()}
             </span>
           )}
@@ -124,9 +125,9 @@ export default function SystemStatusView({ isMonitoring }: { isMonitoring: boole
             style={{
               padding: "7px 18px",
               borderRadius: 8,
-              border: "1px solid #334155",
-              background: polling ? "#1e293b" : "#0f172a",
-              color: polling ? "#334155" : "#64748b",
+              border: "1px solid var(--border-color)",
+              background: polling ? "var(--bg-card)" : "var(--bg-secondary)",
+              color: polling ? "var(--text-muted)" : "var(--text-muted)",
               fontSize: 12,
               cursor: polling ? "not-allowed" : "pointer",
               fontWeight: 600,
@@ -142,14 +143,14 @@ export default function SystemStatusView({ isMonitoring }: { isMonitoring: boole
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
         {/* Backend Health */}
         <div style={panel}>
-          <div style={{ fontSize: 11, fontWeight: 700, color: "#475569", letterSpacing: 1.5, textTransform: "uppercase", marginBottom: 16 }}>
+          <div style={{ fontSize: 11, fontWeight: 700, color: "var(--accent-amber)", letterSpacing: 1.5, textTransform: "uppercase", marginBottom: 16 }}>
             Backend Health
           </div>
           {healthError ? (
             <div
               style={{
-                background: "#2d1010",
-                border: "1px solid #7f2d1e",
+                background: "rgba(220,38,38,0.10)",
+                border: "1px solid rgba(220,38,38,0.35)",
                 borderRadius: 8,
                 padding: "12px 16px",
                 color: "#ef4444",
@@ -171,11 +172,11 @@ export default function SystemStatusView({ isMonitoring }: { isMonitoring: boole
                       alignItems: "center",
                       justifyContent: "space-between",
                       padding: "8px 12px",
-                      background: "#0f172a",
+                      background: "var(--bg-secondary)",
                       borderRadius: 8,
                     }}
                   >
-                    <span style={{ fontSize: 12, color: "#64748b", textTransform: "capitalize" }}>
+                    <span style={{ fontSize: 12, color: "var(--text-muted)", textTransform: "capitalize" }}>
                       {key.replace(/_/g, " ")}
                     </span>
                     <span
@@ -207,13 +208,15 @@ export default function SystemStatusView({ isMonitoring }: { isMonitoring: boole
               })}
             </div>
           ) : (
-            <div style={{ color: "#334155", fontSize: 13 }}>Loading...</div>
+            <div style={{ display: "flex", justifyContent: "center", padding: "24px 0" }}>
+              <DualOrbitLoader size={40} label="Loading system status..." />
+            </div>
           )}
         </div>
 
         {/* Agent Status */}
         <div style={panel}>
-          <div style={{ fontSize: 11, fontWeight: 700, color: "#475569", letterSpacing: 1.5, textTransform: "uppercase", marginBottom: 16 }}>
+          <div style={{ fontSize: 11, fontWeight: 700, color: "var(--accent-amber)", letterSpacing: 1.5, textTransform: "uppercase", marginBottom: 16 }}>
             Detection Agents
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
@@ -225,7 +228,7 @@ export default function SystemStatusView({ isMonitoring }: { isMonitoring: boole
                 : agent.key === "network_agent" || agent.key === "user_agent" || agent.key === "fusion_agent"
                 ? isMonitoring
                 : false;
-              const color = isOk ? "#22c55e" : "#334155";
+              const color = isOk ? "#22c55e" : "var(--text-muted)";
 
               return (
                 <div
@@ -235,9 +238,9 @@ export default function SystemStatusView({ isMonitoring }: { isMonitoring: boole
                     alignItems: "center",
                     gap: 12,
                     padding: "10px 14px",
-                    background: "#0f172a",
+                    background: "var(--bg-secondary)",
                     borderRadius: 8,
-                    border: `1px solid ${isOk ? "#22c55e1a" : "#1e293b"}`,
+                    border: `1px solid ${isOk ? "#22c55e1a" : "var(--bg-card)"}`,
                   }}
                 >
                   <span
@@ -253,10 +256,10 @@ export default function SystemStatusView({ isMonitoring }: { isMonitoring: boole
                     }}
                   />
                   <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: 12, fontWeight: 600, color: isOk ? "#e2e8f0" : "#475569" }}>
+                    <div style={{ fontSize: 12, fontWeight: 600, color: isOk ? "var(--text-primary)" : "var(--text-secondary)" }}>
                       {agent.name}
                     </div>
-                    <div style={{ fontSize: 10, color: "#334155", marginTop: 1 }}>{agent.description}</div>
+                    <div style={{ fontSize: 10, color: "var(--text-muted)", marginTop: 1 }}>{agent.description}</div>
                   </div>
                   <span
                     style={{
@@ -278,7 +281,7 @@ export default function SystemStatusView({ isMonitoring }: { isMonitoring: boole
 
       {/* External Tools */}
       <div style={panel}>
-        <div style={{ fontSize: 11, fontWeight: 700, color: "#475569", letterSpacing: 1.5, textTransform: "uppercase", marginBottom: 16 }}>
+        <div style={{ fontSize: 11, fontWeight: 700, color: "var(--accent-amber)", letterSpacing: 1.5, textTransform: "uppercase", marginBottom: 16 }}>
           External Capture Tools
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: 10 }}>
@@ -319,7 +322,7 @@ export default function SystemStatusView({ isMonitoring }: { isMonitoring: boole
               <div
                 key={name}
                 style={{
-                  background: "#0f172a",
+                  background: "var(--bg-secondary)",
                   borderRadius: 10,
                   padding: "14px 16px",
                   border: `1px solid ${color}22`,
@@ -333,14 +336,14 @@ export default function SystemStatusView({ isMonitoring }: { isMonitoring: boole
                       height: 7,
                       borderRadius: "50%",
                       background: color,
-                      boxShadow: color !== "#475569" ? `0 0 6px ${color}` : "none",
+                      boxShadow: color !== "var(--text-secondary)" ? `0 0 6px ${color}` : "none",
                       display: "inline-block",
                     }}
                   />
-                  <span style={{ fontSize: 13, fontWeight: 700, color: "#e2e8f0" }}>{name}</span>
+                  <span style={{ fontSize: 13, fontWeight: 700, color: "var(--text-primary)" }}>{name}</span>
                 </div>
-                <div style={{ fontSize: 11, color: "#475569", marginBottom: 4 }}>{description}</div>
-                <div style={{ fontSize: 10, color: "#334155" }}>{note}</div>
+                <div style={{ fontSize: 11, color: "var(--text-secondary)", marginBottom: 4 }}>{description}</div>
+                <div style={{ fontSize: 10, color: "var(--text-muted)" }}>{note}</div>
                 <div style={{ marginTop: 8, fontSize: 10, fontWeight: 700, color, textTransform: "uppercase", letterSpacing: 0.5 }}>
                   {status === "unknown" ? "STATUS UNKNOWN" : status.toUpperCase()}
                 </div>
@@ -360,19 +363,19 @@ export default function SystemStatusView({ isMonitoring }: { isMonitoring: boole
             marginBottom: 16,
           }}
         >
-          <div style={{ fontSize: 11, fontWeight: 700, color: "#475569", letterSpacing: 1.5, textTransform: "uppercase" }}>
+          <div style={{ fontSize: 11, fontWeight: 700, color: "var(--accent-amber)", letterSpacing: 1.5, textTransform: "uppercase" }}>
             MongoDB Collections
           </div>
           {storage?.storage_full ? (
             <span
               style={{
-                background: "#2d1010",
+                background: "rgba(220,38,38,0.10)",
                 color: "#ef4444",
                 borderRadius: 20,
                 padding: "3px 12px",
                 fontSize: 10,
                 fontWeight: 700,
-                border: "1px solid #7f2d1e",
+                border: "1px solid rgba(220,38,38,0.35)",
               }}
             >
               STORAGE FULL — Auto-trim active
@@ -381,7 +384,7 @@ export default function SystemStatusView({ isMonitoring }: { isMonitoring: boole
         </div>
 
         {storageError ? (
-          <div style={{ color: "#475569", fontSize: 13 }}>
+          <div style={{ color: "var(--text-secondary)", fontSize: 13 }}>
             Could not reach /storage-status endpoint.
           </div>
         ) : storage ? (
@@ -396,25 +399,25 @@ export default function SystemStatusView({ isMonitoring }: { isMonitoring: boole
                   <div
                     key={col}
                     style={{
-                      background: "#0f172a",
+                      background: "var(--bg-secondary)",
                       borderRadius: 8,
                       padding: "10px 14px",
-                      border: "1px solid #1e293b",
+                      border: "1px solid var(--border-color)",
                     }}
                   >
-                    <div style={{ fontSize: 11, fontWeight: 600, color: "#64748b", marginBottom: 6 }}>
+                    <div style={{ fontSize: 11, fontWeight: 600, color: "var(--text-muted)", marginBottom: 6 }}>
                       {col}
                     </div>
-                    <div style={{ fontSize: 18, fontWeight: 800, color: "#f1f5f9", marginBottom: 2 }}>
+                    <div style={{ fontSize: 18, fontWeight: 800, color: "var(--text-primary)", marginBottom: 2 }}>
                       {count.toLocaleString()}
                     </div>
-                    <div style={{ fontSize: 11, color: "#475569", marginBottom: 4 }}>
+                    <div style={{ fontSize: 11, color: "var(--text-secondary)", marginBottom: 4 }}>
                       cap: {cap > 0 ? cap.toLocaleString() : "—"}
                     </div>
                     <div
                       style={{
                         height: 3,
-                        background: "#1e293b",
+                        background: "var(--bg-card)",
                         borderRadius: 2,
                         overflow: "hidden",
                       }}
@@ -434,7 +437,7 @@ export default function SystemStatusView({ isMonitoring }: { isMonitoring: boole
             </div>
           </div>
         ) : (
-          <div style={{ color: "#334155", fontSize: 13 }}>Loading storage data...</div>
+          <div style={{ color: "var(--text-muted)", fontSize: 13 }}>Loading storage data...</div>
         )}
       </div>
 

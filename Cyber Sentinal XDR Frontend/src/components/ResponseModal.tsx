@@ -9,6 +9,7 @@ import { useAuth } from "../context/AuthContext";
 import { FlowResult, SEVERITY_COLOUR } from "./shared/types";
 import { ResponsePlan, ResponseAction, IncidentReport } from "./shared/responseTypes";
 import { BACKEND_URL } from "../config";
+import DualOrbitLoader from "./shared/DualOrbitLoader";
 
 // ── Helpers ────────────────────────────────────────────────────────────────────
 
@@ -54,7 +55,7 @@ export interface ResponseModalProps {
 
 // ── Spinner ────────────────────────────────────────────────────────────────────
 
-function Spinner({ size = 16, color = "#00d4ff" }: { size?: number; color?: string }) {
+function Spinner({ size = 16, color = "var(--accent-cyan)" }: { size?: number; color?: string }) {
   return (
     <span
       style={{
@@ -82,7 +83,7 @@ interface ShapFeature {
 // Admin: full bar chart with feature names + raw SHAP values
 function ShapChartFull({ features }: { features: ShapFeature[] }) {
   if (!features || features.length === 0) {
-    return <div style={{ color: "#334155", fontSize: 12, padding: "12px 0" }}>No SHAP data available.</div>;
+    return <div style={{ color: "var(--text-muted)", fontSize: 12, padding: "12px 0" }}>No SHAP data available.</div>;
   }
 
   const maxAbs = Math.max(...features.map((f) => Math.abs(f.shap_value)), 0.0001);
@@ -99,7 +100,7 @@ function ShapChartFull({ features }: { features: ShapFeature[] }) {
               style={{
                 width: 160,
                 fontSize: 10,
-                color: "#94a3b8",
+                color: "var(--text-secondary)",
                 textAlign: "right",
                 flexShrink: 0,
                 fontFamily: "monospace",
@@ -115,7 +116,7 @@ function ShapChartFull({ features }: { features: ShapFeature[] }) {
               style={{
                 flex: 1,
                 height: 12,
-                background: "#0a1120",
+                background: "var(--bg-primary)",
                 borderRadius: 3,
                 overflow: "hidden",
                 position: "relative",
@@ -141,7 +142,7 @@ function ShapChartFull({ features }: { features: ShapFeature[] }) {
                   top: 0,
                   width: 1,
                   height: "100%",
-                  background: "#1e293b",
+                  background: "var(--bg-card)",
                 }}
               />
             </div>
@@ -162,7 +163,7 @@ function ShapChartFull({ features }: { features: ShapFeature[] }) {
           </div>
         );
       })}
-      <div style={{ fontSize: 9, color: "#334155", marginTop: 4, textAlign: "right" }}>
+      <div style={{ fontSize: 9, color: "var(--text-muted)", marginTop: 4, textAlign: "right" }}>
         Red = increases threat score &nbsp;|&nbsp; Green = reduces threat score
       </div>
     </div>
@@ -172,7 +173,7 @@ function ShapChartFull({ features }: { features: ShapFeature[] }) {
 // Analyst: bar chart only, no raw feature values shown
 function ShapChartSummarized({ features }: { features: ShapFeature[] }) {
   if (!features || features.length === 0) {
-    return <div style={{ color: "#334155", fontSize: 12, padding: "12px 0" }}>No SHAP data available.</div>;
+    return <div style={{ color: "var(--text-muted)", fontSize: 12, padding: "12px 0" }}>No SHAP data available.</div>;
   }
 
   const maxAbs = Math.max(...features.map((f) => Math.abs(f.shap_value)), 0.0001);
@@ -189,7 +190,7 @@ function ShapChartSummarized({ features }: { features: ShapFeature[] }) {
               style={{
                 width: 160,
                 fontSize: 10,
-                color: "#94a3b8",
+                color: "var(--text-secondary)",
                 textAlign: "right",
                 flexShrink: 0,
                 fontFamily: "monospace",
@@ -205,7 +206,7 @@ function ShapChartSummarized({ features }: { features: ShapFeature[] }) {
               style={{
                 flex: 1,
                 height: 12,
-                background: "#0a1120",
+                background: "var(--bg-primary)",
                 borderRadius: 3,
                 overflow: "hidden",
                 position: "relative",
@@ -230,7 +231,7 @@ function ShapChartSummarized({ features }: { features: ShapFeature[] }) {
                   top: 0,
                   width: 1,
                   height: "100%",
-                  background: "#1e293b",
+                  background: "var(--bg-card)",
                 }}
               />
             </div>
@@ -250,7 +251,7 @@ function ShapChartSummarized({ features }: { features: ShapFeature[] }) {
           </div>
         );
       })}
-      <div style={{ fontSize: 9, color: "#334155", marginTop: 4, textAlign: "right" }}>
+      <div style={{ fontSize: 9, color: "var(--text-muted)", marginTop: 4, textAlign: "right" }}>
         Red = increases threat score &nbsp;|&nbsp; Green = reduces threat score
       </div>
     </div>
@@ -266,10 +267,10 @@ function ShapChart({ features, role }: { features: ShapFeature[]; role: string }
         style={{
           padding: "14px 18px",
           background: "rgba(71,85,105,0.08)",
-          border: "1px solid #1e293b",
+          border: "1px solid var(--border-color)",
           borderRadius: 10,
           fontSize: 13,
-          color: "#94a3b8",
+          color: "var(--text-secondary)",
           lineHeight: 1.6,
           fontStyle: "italic",
         }}
@@ -532,7 +533,7 @@ export default function ResponseModal({ alert, plan: initialPlan, onClose, onExe
           <div
             style={{
               padding: "18px 24px",
-              borderBottom: "1px solid #1e293b",
+              borderBottom: "1px solid var(--border-color)",
               display: "flex",
               alignItems: "center",
               gap: 14,
@@ -554,7 +555,7 @@ export default function ResponseModal({ alert, plan: initialPlan, onClose, onExe
               style={{
                 fontSize: 15,
                 fontWeight: 800,
-                color: "#f1f5f9",
+                color: "var(--text-primary)",
                 letterSpacing: 1.5,
                 textTransform: "uppercase",
                 flex: 1,
@@ -584,9 +585,9 @@ export default function ResponseModal({ alert, plan: initialPlan, onClose, onExe
                 width: 32,
                 height: 32,
                 borderRadius: 8,
-                border: "1px solid #1e293b",
+                border: "1px solid var(--border-color)",
                 background: "transparent",
-                color: "#475569",
+                color: "var(--text-secondary)",
                 fontSize: 16,
                 cursor: "pointer",
                 display: "flex",
@@ -608,7 +609,7 @@ export default function ResponseModal({ alert, plan: initialPlan, onClose, onExe
                 <div
                   style={{
                     background: "#0f1c2e",
-                    border: "1px solid #1e293b",
+                    border: "1px solid var(--border-color)",
                     borderRadius: 12,
                     padding: 18,
                     display: "flex",
@@ -637,7 +638,7 @@ export default function ResponseModal({ alert, plan: initialPlan, onClose, onExe
                             fontSize: 9,
                             fontWeight: 700,
                             letterSpacing: 1.5,
-                            color: "#334155",
+                            color: "var(--text-muted)",
                             textTransform: "uppercase",
                             marginBottom: 4,
                           }}
@@ -657,7 +658,7 @@ export default function ResponseModal({ alert, plan: initialPlan, onClose, onExe
                                 ? "#fb923c"
                                 : label === "Endpoint"
                                 ? "#60a5fa"
-                                : "#f1f5f9",
+                                : "var(--text-primary)",
                             fontFamily:
                               label === "MITRE Technique" || label === "Endpoint"
                                 ? "monospace"
@@ -675,10 +676,10 @@ export default function ResponseModal({ alert, plan: initialPlan, onClose, onExe
                       style={{
                         padding: "10px 14px",
                         background: "rgba(0,0,0,0.3)",
-                        border: "1px solid #1e293b",
+                        border: "1px solid var(--border-color)",
                         borderRadius: 8,
                         fontSize: 13,
-                        color: "#94a3b8",
+                        color: "var(--text-secondary)",
                         lineHeight: 1.6,
                       }}
                     >
@@ -719,9 +720,8 @@ export default function ResponseModal({ alert, plan: initialPlan, onClose, onExe
                   )}
                 </div>
               ) : planLoading ? (
-                <div style={{ display: "flex", alignItems: "center", gap: 10, padding: 16, color: "#475569", fontSize: 13 }}>
-                  <Spinner />
-                  Loading attack summary...
+                <div style={{ display: "flex", justifyContent: "center", padding: "24px 0" }}>
+                  <DualOrbitLoader size={40} label="Loading attack summary..." />
                 </div>
               ) : planError ? (
                 <ErrorBox message={planError} />
@@ -729,7 +729,7 @@ export default function ResponseModal({ alert, plan: initialPlan, onClose, onExe
                 <div
                   style={{
                     background: "#0f1c2e",
-                    border: "1px solid #1e293b",
+                    border: "1px solid var(--border-color)",
                     borderRadius: 12,
                     padding: 18,
                     display: "grid",
@@ -751,7 +751,7 @@ export default function ResponseModal({ alert, plan: initialPlan, onClose, onExe
                           fontSize: 9,
                           fontWeight: 700,
                           letterSpacing: 1.5,
-                          color: "#334155",
+                          color: "var(--text-muted)",
                           textTransform: "uppercase",
                           marginBottom: 4,
                         }}
@@ -762,7 +762,7 @@ export default function ResponseModal({ alert, plan: initialPlan, onClose, onExe
                         style={{
                           fontSize: 13,
                           fontWeight: 700,
-                          color: "#f1f5f9",
+                          color: "var(--text-primary)",
                           fontFamily: label === "Source IP" || label === "Dest IP" ? "monospace" : "inherit",
                         }}
                       >
@@ -780,7 +780,7 @@ export default function ResponseModal({ alert, plan: initialPlan, onClose, onExe
               <div
                 style={{
                   background: "#0f1c2e",
-                  border: "1px solid #1e293b",
+                  border: "1px solid var(--border-color)",
                   borderRadius: 12,
                   padding: 18,
                 }}
@@ -793,9 +793,8 @@ export default function ResponseModal({ alert, plan: initialPlan, onClose, onExe
             <section>
               <SectionTitle>Suggested Actions</SectionTitle>
               {planLoading ? (
-                <div style={{ display: "flex", alignItems: "center", gap: 10, padding: 16, color: "#475569", fontSize: 13 }}>
-                  <Spinner />
-                  Loading response plan...
+                <div style={{ display: "flex", justifyContent: "center", padding: "24px 0" }}>
+                  <DualOrbitLoader size={40} label="Loading response plan..." />
                 </div>
               ) : planError ? (
                 <ErrorBox message={planError} />
@@ -816,7 +815,7 @@ export default function ResponseModal({ alert, plan: initialPlan, onClose, onExe
                           gap: 12,
                           padding: "12px 16px",
                           background: isChecked ? "rgba(239,68,68,0.06)" : "#0f1c2e",
-                          border: isChecked ? "1px solid rgba(239,68,68,0.25)" : "1px solid #1e293b",
+                          border: isChecked ? "1px solid rgba(239,68,68,0.25)" : "1px solid var(--border-color)",
                           borderRadius: 10,
                           cursor: executing || executionDone ? "default" : "pointer",
                           transition: "all 0.15s",
@@ -825,7 +824,7 @@ export default function ResponseModal({ alert, plan: initialPlan, onClose, onExe
                         <div style={{ paddingTop: 1 }}>
                           {status ? (
                             status.state === "running" ? (
-                              <Spinner size={16} color="#00d4ff" />
+                              <Spinner size={16} color="var(--accent-cyan)" />
                             ) : status.state === "success" ? (
                               <span style={{ fontSize: 16, color: "#22c55e" }}>&#10003;</span>
                             ) : (
@@ -850,7 +849,7 @@ export default function ResponseModal({ alert, plan: initialPlan, onClose, onExe
                         </div>
                         <div style={{ flex: 1 }}>
                           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                            <span style={{ fontSize: 13, fontWeight: 700, color: "#f1f5f9" }}>
+                            <span style={{ fontSize: 13, fontWeight: 700, color: "var(--text-primary)" }}>
                               {formatActionLabel(action.action)}
                             </span>
                             {action.target && (
@@ -870,7 +869,7 @@ export default function ResponseModal({ alert, plan: initialPlan, onClose, onExe
                             )}
                           </div>
                           {action.reason && (
-                            <div style={{ marginTop: 4, fontSize: 11, color: "#475569", fontStyle: "italic" }}>
+                            <div style={{ marginTop: 4, fontSize: 11, color: "var(--text-secondary)", fontStyle: "italic" }}>
                               {action.reason}
                             </div>
                           )}
@@ -885,11 +884,11 @@ export default function ResponseModal({ alert, plan: initialPlan, onClose, onExe
                   })}
                 </div>
               ) : plan ? (
-                <div style={{ padding: 16, color: "#334155", fontSize: 13 }}>
+                <div style={{ padding: 16, color: "var(--text-muted)", fontSize: 13 }}>
                   No recommended actions for this incident.
                 </div>
               ) : (
-                <div style={{ padding: 16, color: "#334155", fontSize: 13 }}>
+                <div style={{ padding: 16, color: "var(--text-muted)", fontSize: 13 }}>
                   Waiting for response plan...
                 </div>
               )}
@@ -906,7 +905,7 @@ export default function ResponseModal({ alert, plan: initialPlan, onClose, onExe
                 alignItems: "center",
                 gap: 12,
                 paddingTop: 8,
-                borderTop: "1px solid #1e293b",
+                borderTop: "1px solid var(--border-color)",
                 flexWrap: "wrap",
               }}
             >
@@ -927,11 +926,11 @@ export default function ResponseModal({ alert, plan: initialPlan, onClose, onExe
                         border: "none",
                         background:
                           executing || planLoading || !plan || checkedActions.size === 0
-                            ? "#1e293b"
+                            ? "var(--bg-card)"
                             : "linear-gradient(135deg, #dc2626 0%, #b91c1c 100%)",
                         color:
                           executing || planLoading || !plan || checkedActions.size === 0
-                            ? "#334155"
+                            ? "var(--text-muted)"
                             : "#fff",
                         fontWeight: 800,
                         fontSize: 12,
@@ -982,8 +981,8 @@ export default function ResponseModal({ alert, plan: initialPlan, onClose, onExe
                         padding: "10px 20px",
                         borderRadius: 10,
                         border: "1px solid rgba(0,212,255,0.4)",
-                        background: "rgba(0,212,255,0.08)",
-                        color: "#00d4ff",
+                        background: "var(--accent-cyan-dim)",
+                        color: "var(--accent-cyan)",
                         fontWeight: 700,
                         fontSize: 12,
                         letterSpacing: 0.5,
@@ -994,7 +993,7 @@ export default function ResponseModal({ alert, plan: initialPlan, onClose, onExe
                         transition: "all 0.15s",
                       }}
                     >
-                      {reportLoading && <Spinner size={13} color="#00d4ff" />}
+                      {reportLoading && <Spinner size={13} color="var(--accent-cyan)" />}
                       {reportLoading ? "Generating..." : "Download Incident Report (PDF)"}
                     </button>
                   )}
@@ -1003,12 +1002,12 @@ export default function ResponseModal({ alert, plan: initialPlan, onClose, onExe
                 <div
                   style={{
                     padding: "9px 18px",
-                    background: "#1e293b",
-                    border: "1px solid #334155",
+                    background: "var(--bg-card)",
+                    border: "1px solid var(--border-color)",
                     borderRadius: 10,
                     fontSize: 12,
                     fontWeight: 700,
-                    color: "#475569",
+                    color: "var(--text-secondary)",
                     letterSpacing: 0.5,
                   }}
                 >
@@ -1022,9 +1021,9 @@ export default function ResponseModal({ alert, plan: initialPlan, onClose, onExe
                   marginLeft: "auto",
                   padding: "9px 18px",
                   borderRadius: 10,
-                  border: "1px solid #1e293b",
+                  border: "1px solid var(--border-color)",
                   background: "transparent",
-                  color: "#475569",
+                  color: "var(--text-secondary)",
                   fontWeight: 700,
                   fontSize: 12,
                   cursor: "pointer",
@@ -1062,7 +1061,7 @@ function SectionTitle({ children }: { children: React.ReactNode }) {
       style={{
         fontSize: 10,
         fontWeight: 700,
-        color: "#334155",
+        color: "var(--text-muted)",
         letterSpacing: 2,
         textTransform: "uppercase",
         marginBottom: 10,
@@ -1071,9 +1070,9 @@ function SectionTitle({ children }: { children: React.ReactNode }) {
         gap: 8,
       }}
     >
-      <div style={{ flex: 1, height: 1, background: "#1e293b" }} />
+      <div style={{ flex: 1, height: 1, background: "var(--bg-card)" }} />
       {children}
-      <div style={{ flex: 1, height: 1, background: "#1e293b" }} />
+      <div style={{ flex: 1, height: 1, background: "var(--bg-card)" }} />
     </div>
   );
 }

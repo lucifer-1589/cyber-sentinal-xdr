@@ -15,7 +15,7 @@ const SECTION_LABEL: React.CSSProperties = {
   fontWeight: 700,
   letterSpacing: 1.8,
   textTransform: "uppercase",
-  color: "#475569",
+  color: "var(--text-secondary)",
 };
 
 function Panel({
@@ -28,7 +28,7 @@ function Panel({
   return (
     <div
       style={{
-        background: "linear-gradient(135deg, #1e293b, #162032)",
+        background: "var(--bg-card)",
         borderLeft: `4px solid ${accent}`,
         borderRadius: 12,
         padding: "20px 24px",
@@ -72,8 +72,8 @@ function AccordionSection({
   return (
     <div
       style={{
-        background: "linear-gradient(135deg, #1e293b, #162032)",
-        borderLeft: `4px solid ${open ? accent : "#1e293b"}`,
+        background: "var(--bg-card)",
+        borderLeft: `4px solid ${open ? accent : "var(--border-color)"}`,
         borderRadius: 12,
         overflow: "hidden",
         transition: "border-color 0.2s",
@@ -94,7 +94,7 @@ function AccordionSection({
           textAlign: "left",
         }}
       >
-        <span style={{ fontSize: 18, color: open ? accent : "#475569", transition: "color 0.2s" }}>
+        <span style={{ fontSize: 18, color: open ? accent : "var(--text-secondary)", transition: "color 0.2s" }}>
           {icon}
         </span>
         <span
@@ -102,7 +102,7 @@ function AccordionSection({
             flex: 1,
             fontSize: 13,
             fontWeight: 700,
-            color: open ? "#e2e8f0" : "#64748b",
+            color: open ? "var(--text-primary)" : "var(--text-muted)",
             transition: "color 0.2s",
           }}
         >
@@ -111,7 +111,7 @@ function AccordionSection({
         <span
           style={{
             fontSize: 14,
-            color: "#475569",
+            color: "var(--text-secondary)",
             transition: "transform 0.22s",
             display: "inline-block",
             transform: open ? "rotate(90deg)" : "rotate(0deg)",
@@ -134,7 +134,7 @@ function AccordionSection({
             <div
               style={{
                 padding: "0 24px 20px",
-                borderTop: "1px solid #1e293b",
+                borderTop: "1px solid var(--border-color)",
                 paddingTop: 16,
               }}
             >
@@ -169,12 +169,12 @@ function Toggle({
         justifyContent: "space-between",
         gap: 16,
         padding: "12px 0",
-        borderBottom: "1px solid #1e293b",
+        borderBottom: "1px solid var(--border-color)",
       }}
     >
       <div>
-        <div style={{ fontSize: 13, fontWeight: 600, color: "#e2e8f0" }}>{label}</div>
-        {sub && <div style={{ fontSize: 11, color: "#475569", marginTop: 2 }}>{sub}</div>}
+        <div style={{ fontSize: 13, fontWeight: 600, color: "var(--text-primary)" }}>{label}</div>
+        {sub && <div style={{ fontSize: 11, color: "var(--text-secondary)", marginTop: 2 }}>{sub}</div>}
       </div>
       <button
         onClick={() => onChange(!value)}
@@ -183,12 +183,12 @@ function Toggle({
           height: 24,
           borderRadius: 12,
           border: "none",
-          background: value ? accent : "#1e293b",
+          background: value ? accent : "var(--bg-secondary)",
           cursor: "pointer",
           position: "relative",
           transition: "background 0.2s",
           flexShrink: 0,
-          boxShadow: value ? `0 0 8px ${accent}55` : "none",
+          boxShadow: value ? `0 0 8px ${accent}55` : `inset 0 0 0 1px var(--border-color)`,
         }}
       >
         <span
@@ -233,7 +233,7 @@ function SliderRow({
     <div
       style={{
         padding: "12px 0",
-        borderBottom: "1px solid #1e293b",
+        borderBottom: "1px solid var(--border-color)",
         opacity: disabled ? 0.5 : 1,
       }}
     >
@@ -244,7 +244,7 @@ function SliderRow({
           marginBottom: 8,
         }}
       >
-        <span style={{ fontSize: 12, fontWeight: 600, color: "#e2e8f0" }}>{label}</span>
+        <span style={{ fontSize: 12, fontWeight: 600, color: "var(--text-primary)" }}>{label}</span>
         <span
           style={{
             fontFamily: "'Fira Code', monospace",
@@ -277,8 +277,8 @@ function SliderRow({
           marginTop: 4,
         }}
       >
-        <span style={{ fontSize: 10, color: "#475569" }}>{min}</span>
-        <span style={{ fontSize: 10, color: "#475569" }}>{max}</span>
+        <span style={{ fontSize: 10, color: "var(--text-secondary)" }}>{min}</span>
+        <span style={{ fontSize: 10, color: "var(--text-secondary)" }}>{max}</span>
       </div>
     </div>
   );
@@ -311,7 +311,7 @@ function StatusBadge({ value }: { value: boolean | undefined }) {
           padding: "3px 10px",
           borderRadius: 12,
           background: "rgba(245,158,11,0.12)",
-          color: "#f59e0b",
+          color: "var(--accent-amber)",
           border: "1px solid rgba(245,158,11,0.3)",
           fontSize: 11,
           fontWeight: 700,
@@ -385,7 +385,7 @@ export default function SettingsView({ audioEnabled, onEnableAudio, onDisableAud
             >
               ACCESS RESTRICTED
             </h3>
-            <p style={{ color: "#475569", fontSize: 13 }}>
+            <p style={{ color: "var(--text-secondary)", fontSize: 13 }}>
               Settings are available to admin and analyst roles only. Contact your
               administrator if you require elevated access.
             </p>
@@ -596,13 +596,13 @@ function SettingsContent({
             margin: 0,
             fontSize: 20,
             fontWeight: 800,
-            color: "#f1f5f9",
+            color: "var(--text-primary)",
             letterSpacing: -0.5,
           }}
         >
           Settings
         </h2>
-        <p style={{ margin: "4px 0 0", color: "#475569", fontSize: 13 }}>
+        <p style={{ margin: "4px 0 0", color: "var(--text-secondary)", fontSize: 13 }}>
           System configuration — changes take effect immediately unless otherwise noted.
         </p>
       </div>
@@ -630,12 +630,12 @@ function SettingsContent({
             justifyContent: "space-between",
             gap: 16,
             padding: "12px 0",
-            borderBottom: "1px solid #1e293b",
+            borderBottom: "1px solid var(--border-color)",
           }}
         >
           <div>
-            <div style={{ fontSize: 13, fontWeight: 600, color: "#e2e8f0" }}>Sound Alerts</div>
-            <div style={{ fontSize: 11, color: "#475569", marginTop: 2 }}>
+            <div style={{ fontSize: 13, fontWeight: 600, color: "var(--text-primary)" }}>Sound Alerts</div>
+            <div style={{ fontSize: 11, color: "var(--text-secondary)", marginTop: 2 }}>
               Siren audio on HIGH/CRITICAL threats — browser consent required
             </div>
           </div>
@@ -679,7 +679,7 @@ function SettingsContent({
                 borderRadius: 8,
                 border: "1px solid rgba(245,158,11,0.4)",
                 background: "rgba(245,158,11,0.1)",
-                color: "#f59e0b",
+                color: "var(--accent-amber)",
                 fontSize: 12,
                 fontWeight: 700,
                 cursor: "pointer",
@@ -704,13 +704,13 @@ function SettingsContent({
           <div
             style={{
               padding: "12px 0",
-              borderBottom: "1px solid #1e293b",
+              borderBottom: "1px solid var(--border-color)",
               display: "flex",
               justifyContent: "space-between",
               alignItems: "center",
             }}
           >
-            <span style={{ fontSize: 12, color: "#94a3b8" }}>MFA Status</span>
+            <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>MFA Status</span>
             <span
               style={{
                 padding: "3px 10px",
@@ -731,18 +731,18 @@ function SettingsContent({
           <div
             style={{
               padding: "12px 0",
-              borderBottom: "1px solid #1e293b",
+              borderBottom: "1px solid var(--border-color)",
               display: "flex",
               justifyContent: "space-between",
               alignItems: "center",
             }}
           >
-            <span style={{ fontSize: 12, color: "#94a3b8" }}>Last Login</span>
+            <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>Last Login</span>
             <span
               style={{
                 fontFamily: "'Fira Code', monospace",
                 fontSize: 11,
-                color: "#64748b",
+                color: "var(--text-muted)",
               }}
             >
               {user?.last_login
@@ -754,14 +754,14 @@ function SettingsContent({
           <div
             style={{
               padding: "12px 0",
-              borderBottom: "1px solid #1e293b",
+              borderBottom: "1px solid var(--border-color)",
               display: "flex",
               justifyContent: "space-between",
               alignItems: "center",
             }}
           >
-            <span style={{ fontSize: 12, color: "#94a3b8" }}>Session Tokens</span>
-            <span style={{ fontSize: 11, color: "#475569" }}>
+            <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>Session Tokens</span>
+            <span style={{ fontSize: 11, color: "var(--text-secondary)" }}>
               Access: 15 min / Refresh: 7 days
             </span>
           </div>
@@ -801,7 +801,7 @@ function SettingsContent({
                     ].map(({ label, value, set }) => (
                       <div key={label}>
                         <label
-                          style={{ fontSize: 11, color: "#64748b", display: "block", marginBottom: 4 }}
+                          style={{ fontSize: 11, color: "var(--text-muted)", display: "block", marginBottom: 4 }}
                         >
                           {label}
                         </label>
@@ -813,9 +813,9 @@ function SettingsContent({
                             width: "100%",
                             padding: "9px 12px",
                             borderRadius: 8,
-                            border: "1px solid #1e293b",
-                            background: "#0a1120",
-                            color: "#e2e8f0",
+                            border: "1px solid var(--border-color)",
+                            background: "var(--bg-primary)",
+                            color: "var(--text-primary)",
                             fontSize: 13,
                             boxSizing: "border-box",
                             outline: "none",
@@ -887,9 +887,9 @@ function SettingsContent({
             style={{
               padding: "6px 14px",
               borderRadius: 8,
-              border: "1px solid #1e293b",
-              background: "#0a1120",
-              color: "#64748b",
+              border: "1px solid var(--border-color)",
+              background: "var(--bg-primary)",
+              color: "var(--text-muted)",
               fontSize: 11,
               fontWeight: 700,
               cursor: healthLoading ? "not-allowed" : "pointer",
@@ -917,8 +917,8 @@ function SettingsContent({
               <div
                 key={label}
                 style={{
-                  background: "#0a1120",
-                  border: "1px solid #1e293b",
+                  background: "var(--bg-primary)",
+                  border: "1px solid var(--border-color)",
                   borderRadius: 10,
                   padding: "14px 16px",
                   display: "flex",
@@ -927,8 +927,8 @@ function SettingsContent({
                 }}
               >
                 <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                  <span style={{ fontSize: 16, color: "#475569" }}>{icon}</span>
-                  <span style={{ fontSize: 12, fontWeight: 700, color: "#e2e8f0" }}>
+                  <span style={{ fontSize: 16, color: "var(--text-secondary)" }}>{icon}</span>
+                  <span style={{ fontSize: 12, fontWeight: 700, color: "var(--text-primary)" }}>
                     {label}
                   </span>
                 </div>
@@ -953,7 +953,7 @@ function SettingsContent({
               border: "1px solid rgba(245,158,11,0.2)",
               marginBottom: 16,
               fontSize: 12,
-              color: "#f59e0b",
+              color: "var(--accent-amber)",
               fontWeight: 600,
             }}
           >
@@ -1012,7 +1012,7 @@ function SettingsContent({
           accent="#dc2626"
           disabled={!isAdmin}
         />
-        <div style={{ fontSize: 11, color: "#475569", marginTop: -8, paddingBottom: 4 }}>
+        <div style={{ fontSize: 11, color: "var(--text-secondary)", marginTop: -8, paddingBottom: 4 }}>
           Minimum confidence score to flag a file as malicious
         </div>
         <SliderRow
@@ -1025,7 +1025,7 @@ function SettingsContent({
           accent="#f97316"
           disabled={!isAdmin}
         />
-        <div style={{ fontSize: 11, color: "#475569", marginTop: -8, paddingBottom: 4 }}>
+        <div style={{ fontSize: 11, color: "var(--text-secondary)", marginTop: -8, paddingBottom: 4 }}>
           Minimum anomaly score to flag user activity
         </div>
 
@@ -1039,9 +1039,9 @@ function SettingsContent({
                 borderRadius: 8,
                 border: "none",
                 background: thresholdLoading
-                  ? "#1e293b"
+                  ? "var(--bg-card)"
                   : "linear-gradient(135deg, #f59e0b, #d97706)",
-                color: thresholdLoading ? "#334155" : "#000",
+                color: thresholdLoading ? "var(--text-muted)" : "#000",
                 fontSize: 12,
                 fontWeight: 800,
                 cursor: thresholdLoading ? "not-allowed" : "pointer",
@@ -1089,9 +1089,9 @@ function SettingsContent({
                   cursor: "pointer",
                   padding: "7px 14px",
                   borderRadius: 8,
-                  border: `1px solid ${minSeverity === sev ? SEV_COLORS[sev] + "66" : "#1e293b"}`,
+                  border: `1px solid ${minSeverity === sev ? SEV_COLORS[sev] + "66" : "var(--border-color)"}`,
                   background:
-                    minSeverity === sev ? `${SEV_COLORS[sev]}14` : "#0a1120",
+                    minSeverity === sev ? `${SEV_COLORS[sev]}14` : "var(--bg-primary)",
                   transition: "all 0.15s",
                 }}
               >
@@ -1107,7 +1107,7 @@ function SettingsContent({
                   style={{
                     fontSize: 11,
                     fontWeight: 700,
-                    color: minSeverity === sev ? SEV_COLORS[sev] : "#64748b",
+                    color: minSeverity === sev ? SEV_COLORS[sev] : "var(--text-muted)",
                   }}
                 >
                   {sev}

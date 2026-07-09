@@ -8,7 +8,7 @@ import ReplayTimeline, { TimelineEvent } from "./AttackGraphView/ReplayTimeline"
 import FusionDecisionPanel from "./AttackGraphView/FusionDecisionPanel";
 import DetectionPipelineFlow from "./DetectionPipelineFlow";
 import AttackChainGraph from "./AttackChainGraph";
-import { BACKEND_URL } from "../../config";
+import DualOrbitLoader from "../shared/DualOrbitLoader";
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -35,6 +35,10 @@ interface ReplayData {
   severity?: string;
   mitre_technique?: string;
   created_at?: string;
+  // Linked response plan id + whether a PDF report already exists for this
+  // incident (see AttackReconstructionView's Download/Generate PDF button)
+  plan_id?: string;
+  has_report?: boolean;
   // Narrative text — plain-English incident summary if backend provides it
   narrative?: string;
   // Sub-documents
@@ -187,8 +191,8 @@ function mapToTimelineEvents(raw: RawTimelineEntry[]): TimelineEvent[] {
 
 const EVENT_TYPE_CONFIG: Record<string, { icon: string; color: string; label: string }> = {
   network_anomaly: { icon: "◆", color: "#ef4444", label: "Network" },
-  fusion_alert:    { icon: "⚡", color: "#f59e0b", label: "Fusion"  },
-  system_anomaly:  { icon: "▲", color: "#8b5cf6", label: "System"  },
+  fusion_alert:    { icon: "⚡", color: "var(--accent-amber)", label: "Fusion"  },
+  system_anomaly:  { icon: "▲", color: "var(--accent-purple)", label: "System"  },
   malware_alert:   { icon: "☣", color: "#dc2626", label: "Malware" },
   sysmon_alert:    { icon: "◈", color: "#06b6d4", label: "Sysmon"  },
   response_action: { icon: "🛡", color: "#22c55e", label: "Response"},
@@ -197,7 +201,7 @@ const EVENT_TYPE_CONFIG: Record<string, { icon: string; color: string; label: st
 };
 
 function eventConfig(et: string) {
-  return EVENT_TYPE_CONFIG[et] ?? { icon: "●", color: "#64748b", label: et };
+  return EVENT_TYPE_CONFIG[et] ?? { icon: "●", color: "var(--text-muted)", label: et };
 }
 
 // ── Mini node diagram — data-driven when timeline events exist ────────────────
@@ -215,7 +219,7 @@ function MiniGraph({ severity, events = [], currentStep = 0 }: MiniGraphProps) {
   if (events.length === 0) {
     const staticNodes = [
       { x: 70, y: 30,  label: "Endpoint", icon: "▣", color: "#3b82f6" },
-      { x: 70, y: 105, label: "Detection", icon: "◈", color: "#00d4ff" },
+      { x: 70, y: 105, label: "Detection", icon: "◈", color: "var(--accent-cyan)" },
       { x: 70, y: 180, label: "Fusion",    icon: "⚡", color: sevCol   },
       { x: 70, y: 255, label: "Response",  icon: "🛡", color: "#22c55e" },
     ];
@@ -351,8 +355,8 @@ function ReplayControls({ step, total, paused, speedMultiplier, onPlayPause, onR
   return (
     <div
       style={{
-        background: "#0d1629",
-        border: "1px solid #1e293b",
+        background: "var(--bg-secondary)",
+        border: "1px solid var(--border-color)",
         borderRadius: 10,
         padding: "10px 14px",
         display: "flex",
@@ -421,7 +425,7 @@ function ReplayControls({ step, total, paused, speedMultiplier, onPlayPause, onR
           style={{
             fontFamily: "'Fira Code', monospace",
             fontSize: 10,
-            color: "#94a3b8",
+            color: "var(--text-secondary)",
             fontWeight: 700,
             whiteSpace: "nowrap",
           }}
@@ -436,7 +440,7 @@ function ReplayControls({ step, total, paused, speedMultiplier, onPlayPause, onR
           style={{
             position: "relative",
             height: 4,
-            background: "#1e293b",
+            background: "var(--bg-card)",
             borderRadius: 2,
             cursor: "pointer",
           }}
@@ -481,9 +485,9 @@ function ReplayControls({ step, total, paused, speedMultiplier, onPlayPause, onR
 }
 
 const ctlBtnStyle: React.CSSProperties = {
-  background: "#1e293b",
-  border: "1px solid #334155",
-  color: "#94a3b8",
+  background: "var(--bg-card)",
+  border: "1px solid var(--border-color)",
+  color: "var(--text-secondary)",
   padding: "6px 12px",
   borderRadius: 7,
   fontSize: 11,
@@ -513,7 +517,7 @@ function ShapList({ features, contributingModels }: ShapListProps) {
     if (contributingModels && contributingModels.length > 0) {
       return (
         <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-          <div style={{ fontSize: 10, color: "#475569", fontStyle: "italic", marginBottom: 4 }}>
+          <div style={{ fontSize: 10, color: "var(--text-secondary)", fontStyle: "italic", marginBottom: 4 }}>
             Feature-level SHAP not available. Showing contributing detection models:
           </div>
           {contributingModels.map((model, i) => {
@@ -527,10 +531,10 @@ function ShapList({ features, contributingModels }: ShapListProps) {
             const weight = 1 / contributingModels.length;
             return (
               <div key={i} style={{ display: "grid", gridTemplateColumns: "1fr 90px 46px", gap: 8, alignItems: "center" }}>
-                <div style={{ fontSize: 10, fontFamily: "'Fira Code', monospace", color: "#94a3b8", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                <div style={{ fontSize: 10, fontFamily: "'Fira Code', monospace", color: "var(--text-secondary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                   {model.charAt(0).toUpperCase() + model.slice(1)} Detector
                 </div>
-                <div style={{ height: 5, background: "#0a1120", border: "1px solid #1e293b", borderRadius: 3, overflow: "hidden" }}>
+                <div style={{ height: 5, background: "var(--bg-primary)", border: "1px solid var(--border-color)", borderRadius: 3, overflow: "hidden" }}>
                   <div style={{ height: "100%", width: `${Math.round(weight * 100)}%`, background: color, boxShadow: `0 0 5px ${color}55`, borderRadius: 3 }} />
                 </div>
                 <div style={{ fontSize: 10, fontWeight: 800, fontFamily: "'Fira Code', monospace", color, textAlign: "right" }}>
@@ -543,7 +547,7 @@ function ShapList({ features, contributingModels }: ShapListProps) {
       );
     }
     return (
-      <div style={{ color: "#334155", fontSize: 12, fontStyle: "italic" }}>
+      <div style={{ color: "var(--text-muted)", fontSize: 12, fontStyle: "italic" }}>
         No SHAP explanation available for this incident.
       </div>
     );
@@ -565,7 +569,7 @@ function ShapList({ features, contributingModels }: ShapListProps) {
               style={{
                 fontSize: 10,
                 fontFamily: "'Fira Code', monospace",
-                color: "#94a3b8",
+                color: "var(--text-secondary)",
                 overflow: "hidden",
                 textOverflow: "ellipsis",
                 whiteSpace: "nowrap",
@@ -576,8 +580,8 @@ function ShapList({ features, contributingModels }: ShapListProps) {
             <div
               style={{
                 height: 5,
-                background: "#0a1120",
-                border: "1px solid #1e293b",
+                background: "var(--bg-primary)",
+                border: "1px solid var(--border-color)",
                 borderRadius: 3,
                 overflow: "hidden",
               }}
@@ -700,7 +704,7 @@ function NarrativePanel({ narrative, fusionAlert, attackType, severity, hostname
             fontSize: 9,
             fontWeight: 700,
             letterSpacing: 1.5,
-            color: "#475569",
+            color: "var(--text-secondary)",
             textTransform: "uppercase",
           }}
         >
@@ -712,9 +716,9 @@ function NarrativePanel({ narrative, fusionAlert, attackType, severity, hostname
               fontSize: 8,
               fontWeight: 700,
               letterSpacing: 0.8,
-              color: "#334155",
-              background: "#1e293b",
-              border: "1px solid #334155",
+              color: "var(--text-muted)",
+              background: "var(--bg-card)",
+              border: "1px solid var(--border-color)",
               borderRadius: 4,
               padding: "1px 6px",
               marginLeft: "auto",
@@ -728,7 +732,7 @@ function NarrativePanel({ narrative, fusionAlert, attackType, severity, hostname
         style={{
           margin: 0,
           fontSize: 12,
-          color: "#94a3b8",
+          color: "var(--text-secondary)",
           lineHeight: 1.6,
           fontStyle: narrative ? "normal" : "italic",
         }}
@@ -769,7 +773,7 @@ function ResponseActionsPanel({ commands }: ResponseActionsPanelProps) {
 
   if (commands.length === 0) {
     return (
-      <div style={{ color: "#334155", fontSize: 12, fontStyle: "italic", padding: "12px 16px" }}>
+      <div style={{ color: "var(--text-muted)", fontSize: 12, fontStyle: "italic", padding: "12px 16px" }}>
         No SOAR commands recorded for this incident.
       </div>
     );
@@ -837,7 +841,7 @@ function ResponseActionsPanel({ commands }: ResponseActionsPanelProps) {
               </span>
 
               {/* Action name */}
-              <span style={{ fontSize: 11, fontWeight: 700, color: "#94a3b8", flex: 1 }}>
+              <span style={{ fontSize: 11, fontWeight: 700, color: "var(--text-secondary)", flex: 1 }}>
                 {actionLabel}
               </span>
 
@@ -847,7 +851,7 @@ function ResponseActionsPanel({ commands }: ResponseActionsPanelProps) {
                   style={{
                     fontSize: 10,
                     fontFamily: "'Fira Code', monospace",
-                    color: "#f59e0b",
+                    color: "var(--accent-amber)",
                     background: "rgba(245,158,11,0.08)",
                     border: "1px solid rgba(245,158,11,0.2)",
                     borderRadius: 4,
@@ -869,7 +873,7 @@ function ResponseActionsPanel({ commands }: ResponseActionsPanelProps) {
                   style={{
                     fontSize: 9,
                     fontFamily: "'Fira Code', monospace",
-                    color: "#334155",
+                    color: "var(--text-muted)",
                     flexShrink: 0,
                   }}
                 >
@@ -885,7 +889,7 @@ function ResponseActionsPanel({ commands }: ResponseActionsPanelProps) {
 
               {/* Expand chevron */}
               {hasDetail && (
-                <span style={{ fontSize: 9, color: "#334155", flexShrink: 0 }}>
+                <span style={{ fontSize: 9, color: "var(--text-muted)", flexShrink: 0 }}>
                   {isExpanded ? "▲" : "▼"}
                 </span>
               )}
@@ -901,7 +905,7 @@ function ResponseActionsPanel({ commands }: ResponseActionsPanelProps) {
                   borderRadius: "0 0 7px 7px",
                   padding: "8px 10px",
                   fontSize: 11,
-                  color: "#64748b",
+                  color: "var(--text-muted)",
                   fontFamily: "'Fira Code', monospace",
                   whiteSpace: "pre-wrap",
                   wordBreak: "break-all",
@@ -1003,7 +1007,7 @@ function InvestigationLifecycleBar({ status, onStageClick, investigationStartTim
         gap: 0,
         padding: "6px 20px",
         background: "#060c18",
-        borderBottom: "1px solid #1e293b",
+        borderBottom: "1px solid var(--border-color)",
         flexShrink: 0,
         flexWrap: "wrap",
         rowGap: 6,
@@ -1099,7 +1103,7 @@ interface AgentCardProps {
 }
 
 function AgentScoreBar({ score, color }: { score: number | null; color: string }) {
-  if (score == null) return <span style={{ fontSize: 10, color: "#334155", fontStyle: "italic" }}>N/A</span>;
+  if (score == null) return <span style={{ fontSize: 10, color: "var(--text-muted)", fontStyle: "italic" }}>N/A</span>;
   const pct = Math.round(Math.min(score, 1) * 100);
   const barColor = score > 0.7 ? "#ef4444" : score > 0.4 ? "#f59e0b" : "#22c55e";
   return (
@@ -1108,8 +1112,8 @@ function AgentScoreBar({ score, color }: { score: number | null; color: string }
         style={{
           flex: 1,
           height: 6,
-          background: "#0a1120",
-          border: "1px solid #1e293b",
+          background: "var(--bg-primary)",
+          border: "1px solid var(--border-color)",
           borderRadius: 3,
           overflow: "hidden",
         }}
@@ -1210,7 +1214,7 @@ function AgentCard({ agentName, agentColor, score, details, confidence }: AgentC
           <AgentScoreBar score={score} color={agentColor} />
         </div>
         {/* Chevron */}
-        <span style={{ fontSize: 9, color: "#334155", flexShrink: 0 }}>
+        <span style={{ fontSize: 9, color: "var(--text-muted)", flexShrink: 0 }}>
           {expanded ? "▲" : "▼"}
         </span>
       </div>
@@ -1232,7 +1236,7 @@ function AgentCard({ agentName, agentColor, score, details, confidence }: AgentC
                 style={{
                   fontSize: 9,
                   fontWeight: 700,
-                  color: "#334155",
+                  color: "var(--text-muted)",
                   fontFamily: "'Fira Code', monospace",
                   letterSpacing: 0.8,
                   textTransform: "uppercase",
@@ -1246,7 +1250,7 @@ function AgentCard({ agentName, agentColor, score, details, confidence }: AgentC
               <span
                 style={{
                   fontSize: 11,
-                  color: "#94a3b8",
+                  color: "var(--text-secondary)",
                   wordBreak: "break-all",
                   lineHeight: 1.4,
                   fontFamily: d.value.length > 20 ? "'Fira Code', monospace" : "inherit",
@@ -1340,7 +1344,7 @@ function AgentDetailsTab({ fusionAlert, events }: AgentDetailsTabProps) {
         flex: 1,
       }}
     >
-      <div style={{ fontSize: 9, color: "#334155", fontFamily: "'Fira Code', monospace", letterSpacing: 1, marginBottom: 2 }}>
+      <div style={{ fontSize: 9, color: "var(--text-muted)", fontFamily: "'Fira Code', monospace", letterSpacing: 1, marginBottom: 2 }}>
         CLICK A CARD TO EXPAND AGENT DETAILS
       </div>
       <AgentCard
@@ -1448,7 +1452,7 @@ function EvidenceStep({ stepNum, title, description, status, detail }: EvidenceS
       {/* Content */}
       <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 3 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <span style={{ fontSize: 11, fontWeight: 700, color: "#94a3b8", flex: 1 }}>{title}</span>
+          <span style={{ fontSize: 11, fontWeight: 700, color: "var(--text-secondary)", flex: 1 }}>{title}</span>
           <span
             style={{
               fontSize: 9,
@@ -1465,7 +1469,7 @@ function EvidenceStep({ stepNum, title, description, status, detail }: EvidenceS
             {EVIDENCE_STATUS_LABELS[status]}
           </span>
         </div>
-        <div style={{ fontSize: 10, color: "#475569", lineHeight: 1.4 }}>{description}</div>
+        <div style={{ fontSize: 10, color: "var(--text-secondary)", lineHeight: 1.4 }}>{description}</div>
         {detail && (
           <div
             style={{
@@ -1666,7 +1670,7 @@ function ThreatConfirmTab({
       <div
         style={{
           background: "linear-gradient(135deg, #0d1629, #0a1120)",
-          border: "1px solid #1e293b",
+          border: "1px solid var(--border-color)",
           borderRadius: 10,
           overflow: "hidden",
         }}
@@ -1674,11 +1678,11 @@ function ThreatConfirmTab({
         <div
           style={{
             padding: "8px 14px",
-            borderBottom: "1px solid #1e293b",
+            borderBottom: "1px solid var(--border-color)",
             fontSize: 9,
             fontWeight: 700,
             letterSpacing: 1.5,
-            color: "#475569",
+            color: "var(--text-secondary)",
             fontFamily: "'Fira Code', monospace",
             textTransform: "uppercase",
           }}
@@ -1720,7 +1724,7 @@ function ThreatConfirmTab({
                   >
                     {item.label}
                   </span>
-                  <span style={{ fontSize: 10, color: "#475569", lineHeight: 1.4 }}>
+                  <span style={{ fontSize: 10, color: "var(--text-secondary)", lineHeight: 1.4 }}>
                     {item.description}
                   </span>
                 </div>
@@ -1774,7 +1778,7 @@ function ThreatConfirmTab({
       <div
         style={{
           background: "#060c18",
-          border: "1px solid #1e293b",
+          border: "1px solid var(--border-color)",
           borderRadius: 10,
           padding: "10px 14px",
           display: "grid",
@@ -1784,14 +1788,14 @@ function ThreatConfirmTab({
       >
         {[
           { label: "Evidence Items", value: String(evidenceCount), color: evidenceCount > 2 ? "#ef4444" : "#94a3b8" },
-          { label: "Time Since Detection", value: timeSinceDetection, color: "#f59e0b" },
+          { label: "Time Since Detection", value: timeSinceDetection, color: "var(--accent-amber)" },
           { label: "Priority", value: priority, color: PRIORITY_COLORS[priority] },
         ].map(({ label, value, color }) => (
           <div key={label} style={{ display: "flex", flexDirection: "column", gap: 3, alignItems: "center" }}>
             <span style={{ fontSize: 15, fontWeight: 800, color, fontFamily: "'Fira Code', monospace" }}>
               {value}
             </span>
-            <span style={{ fontSize: 8, color: "#334155", fontFamily: "'Fira Code', monospace", letterSpacing: 0.8, textAlign: "center" }}>
+            <span style={{ fontSize: 8, color: "var(--text-muted)", fontFamily: "'Fira Code', monospace", letterSpacing: 0.8, textAlign: "center" }}>
               {label.toUpperCase()}
             </span>
           </div>
@@ -1812,7 +1816,7 @@ function DetectionScoresMiniPanel({ fusionAlert }: DetectionScoresMiniPanelProps
   const agents: Array<{ label: string; key: keyof NonNullable<typeof components>; color: string }> = [
     { label: "Network",  key: "network", color: "#ef4444" },
     { label: "Malware",  key: "malware", color: "#dc2626" },
-    { label: "System",   key: "system",  color: "#8b5cf6" },
+    { label: "System",   key: "system",  color: "var(--accent-purple)" },
     { label: "User",     key: "user",    color: "#f97316" },
   ];
 
@@ -1820,7 +1824,7 @@ function DetectionScoresMiniPanel({ fusionAlert }: DetectionScoresMiniPanelProps
     <div
       style={{
         background: "linear-gradient(135deg, #0d1629, #0a1120)",
-        border: "1px solid #1e293b",
+        border: "1px solid var(--border-color)",
         borderRadius: 14,
         padding: "12px 14px",
         display: "flex",
@@ -1835,7 +1839,7 @@ function DetectionScoresMiniPanel({ fusionAlert }: DetectionScoresMiniPanelProps
           fontSize: 9,
           fontWeight: 700,
           letterSpacing: 1.8,
-          color: "#475569",
+          color: "var(--text-secondary)",
           textTransform: "uppercase",
           marginBottom: 2,
         }}
@@ -1864,8 +1868,8 @@ function DetectionScoresMiniPanel({ fusionAlert }: DetectionScoresMiniPanelProps
               style={{
                 flex: 1,
                 height: 5,
-                background: "#0a1120",
-                border: "1px solid #1e293b",
+                background: "var(--bg-primary)",
+                border: "1px solid var(--border-color)",
                 borderRadius: 3,
                 overflow: "hidden",
               }}
@@ -1910,6 +1914,10 @@ export default function AttackReconstructionView({
   const [data, setData] = useState<ReplayData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  // PDF report download / on-demand generation
+  const [pdfBusy, setPdfBusy] = useState(false);
+  const [pdfError, setPdfError] = useState<string | null>(null);
 
   // Replay state
   const [replayStep, setReplayStep] = useState(0);
@@ -2104,21 +2112,60 @@ export default function AttackReconstructionView({
     }
   }, [data, incidentId]);
 
+  const triggerBlobDownload = (blob: Blob, filename: string) => {
+    const blobUrl = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = blobUrl;
+    anchor.download = filename;
+    anchor.click();
+    setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+  };
+
+  const b64ToBlob = (b64: string, type: string) => {
+    const byteChars = atob(b64);
+    const byteNumbers = new Array(byteChars.length);
+    for (let i = 0; i < byteChars.length; i++) byteNumbers[i] = byteChars.charCodeAt(i);
+    return new Blob([new Uint8Array(byteNumbers)], { type });
+  };
+
   const handleDownloadPdf = useCallback(async () => {
-    const url = `${BACKEND_URL}/reports/${incidentId}/download`;
+    if (!data || pdfBusy) return;
+    setPdfError(null);
+    setPdfBusy(true);
     try {
-      const res = await authAxios.get(url, { responseType: "blob" });
-      const blob = new Blob([res.data], { type: "application/pdf" });
-      const blobUrl = URL.createObjectURL(blob);
-      const anchor = document.createElement("a");
-      anchor.href = blobUrl;
-      anchor.download = `incident_${incidentId}.pdf`;
-      anchor.click();
-      setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
-    } catch {
-      // Silently ignore — user will see no download
+      if (data.has_report && data.incident_id) {
+        // A report already exists (server confirmed via /replay) — download it directly.
+        const res = await authAxios.get(`/reports/${data.incident_id}/download`, { responseType: "blob" });
+        triggerBlobDownload(new Blob([res.data], { type: "application/pdf" }), `incident_${data.incident_id}.pdf`);
+      } else {
+        // No report exists yet for this incident/plan — generate one on demand
+        // using the already-working /reports/generate endpoint, then download
+        // the PDF it returns (embedded as base64, so no second request needed).
+        const planIdForGen = data.plan_id || (data.plan as any)?.plan_id || incidentId;
+        if (!planIdForGen) {
+          throw new Error("No response plan is linked to this incident — a report cannot be generated.");
+        }
+        const genRes = await authAxios.post("/reports/generate", { plan_id: planIdForGen });
+        const newIncidentId: string = genRes.data?.incident_id;
+        const pdfB64: string = genRes.data?.pdf_content_b64;
+        if (pdfB64) {
+          triggerBlobDownload(b64ToBlob(pdfB64, "application/pdf"), `incident_${newIncidentId}.pdf`);
+        }
+        setData((prev) => (prev ? { ...prev, incident_id: newIncidentId, has_report: true } : prev));
+      }
+    } catch (err: any) {
+      const status = err?.response?.status;
+      if (status === 403) {
+        setPdfError("Report generation requires analyst or admin privileges.");
+      } else if (status === 404) {
+        setPdfError("No incident report found on the server for this incident.");
+      } else {
+        setPdfError(err?.response?.data?.detail || err?.message || "Failed to download PDF report.");
+      }
+    } finally {
+      setPdfBusy(false);
     }
-  }, [incidentId]);
+  }, [data, pdfBusy, incidentId]);
 
   // ── Investigation workflow handlers ────────────────────────────────────────
   const handleStartInvestigation = useCallback(() => {
@@ -2166,28 +2213,13 @@ export default function AttackReconstructionView({
       <div
         style={{
           display: "flex",
-          flexDirection: "column",
           alignItems: "center",
           justifyContent: "center",
           height: "100%",
-          gap: 20,
           padding: 40,
         }}
       >
-        <div
-          style={{
-            width: 48,
-            height: 48,
-            border: "3px solid #00d4ff",
-            borderTopColor: "transparent",
-            borderRadius: "50%",
-            animation: "spin 1s linear infinite",
-          }}
-        />
-        <div style={{ color: "#00d4ff", fontFamily: "'Fira Code', monospace", fontSize: 13 }}>
-          Loading incident reconstruction...
-        </div>
-        <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+        <DualOrbitLoader size={60} label="Loading incident reconstruction..." />
       </div>
     );
   }
@@ -2215,9 +2247,9 @@ export default function AttackReconstructionView({
           style={{
             padding: "8px 20px",
             borderRadius: 8,
-            border: "1px solid #334155",
-            background: "#1e293b",
-            color: "#94a3b8",
+            border: "1px solid var(--border-color)",
+            background: "var(--bg-card)",
+            color: "var(--text-secondary)",
             fontWeight: 700,
             fontSize: 12,
             cursor: "pointer",
@@ -2257,7 +2289,7 @@ export default function AttackReconstructionView({
         <div style={{ fontSize: 32 }}>◈</div>
         <div
           style={{
-            color: "#f59e0b",
+            color: "var(--accent-amber)",
             fontSize: 14,
             fontWeight: 700,
             textAlign: "center",
@@ -2269,7 +2301,7 @@ export default function AttackReconstructionView({
         </div>
         <div
           style={{
-            color: "#475569",
+            color: "var(--text-secondary)",
             fontSize: 12,
             textAlign: "center",
             maxWidth: 520,
@@ -2287,9 +2319,9 @@ export default function AttackReconstructionView({
             style={{
               padding: "8px 20px",
               borderRadius: 8,
-              border: "1px solid #334155",
-              background: "#1e293b",
-              color: "#94a3b8",
+              border: "1px solid var(--border-color)",
+              background: "var(--bg-card)",
+              color: "var(--text-secondary)",
               fontWeight: 700,
               fontSize: 12,
               cursor: "pointer",
@@ -2328,7 +2360,7 @@ export default function AttackReconstructionView({
           gap: 12,
           padding: "10px 20px",
           background: "linear-gradient(90deg, #0d1629, #0a1120)",
-          borderBottom: "1px solid #1e293b",
+          borderBottom: "1px solid var(--border-color)",
           flexShrink: 0,
           flexWrap: "wrap",
         }}
@@ -2343,9 +2375,9 @@ export default function AttackReconstructionView({
             gap: 6,
             padding: "5px 12px",
             borderRadius: 7,
-            border: "1px solid #1e293b",
+            border: "1px solid var(--border-color)",
             background: "transparent",
-            color: "#475569",
+            color: "var(--text-secondary)",
             fontWeight: 700,
             fontSize: 11,
             cursor: "pointer",
@@ -2357,7 +2389,7 @@ export default function AttackReconstructionView({
         </button>
 
         {/* Divider */}
-        <div style={{ width: 1, height: 20, background: "#1e293b", flexShrink: 0 }} />
+        <div style={{ width: 1, height: 20, background: "var(--bg-card)", flexShrink: 0 }} />
 
         {/* Incident ID */}
         <div style={{ display: "flex", flexDirection: "column" }}>
@@ -2367,7 +2399,7 @@ export default function AttackReconstructionView({
               fontSize: 8,
               fontWeight: 700,
               letterSpacing: 1.5,
-              color: "#334155",
+              color: "var(--text-muted)",
               textTransform: "uppercase",
             }}
           >
@@ -2405,7 +2437,7 @@ export default function AttackReconstructionView({
 
         {/* Priority selector */}
         <div style={{ display: "flex", alignItems: "center", gap: 5, flexShrink: 0 }}>
-          <span style={{ fontSize: 9, color: "#334155", fontFamily: "'Fira Code', monospace", fontWeight: 700 }}>
+          <span style={{ fontSize: 9, color: "var(--text-muted)", fontFamily: "'Fira Code', monospace", fontWeight: 700 }}>
             PRIORITY
           </span>
           <select
@@ -2426,7 +2458,7 @@ export default function AttackReconstructionView({
             }}
           >
             {PRIORITY_LABELS.map((p) => (
-              <option key={p} value={p} style={{ background: "#0d1629", color: PRIORITY_COLORS[p] }}>
+              <option key={p} value={p} style={{ background: "var(--bg-secondary)", color: PRIORITY_COLORS[p] }}>
                 {p} — {PRIORITY_DESCRIPTIONS[p]}
               </option>
             ))}
@@ -2476,7 +2508,7 @@ export default function AttackReconstructionView({
             style={{
               fontFamily: "'Fira Code', monospace",
               fontSize: 10,
-              color: "#334155",
+              color: "var(--text-muted)",
               marginLeft: "auto",
               flexShrink: 0,
             }}
@@ -2516,7 +2548,7 @@ export default function AttackReconstructionView({
             borderRadius: 7,
             border: "1px solid rgba(0,212,255,0.25)",
             background: "rgba(0,212,255,0.05)",
-            color: "#00d4ff",
+            color: "var(--accent-cyan)",
             fontWeight: 700,
             fontSize: 10,
             letterSpacing: 0.5,
@@ -2528,10 +2560,12 @@ export default function AttackReconstructionView({
           Export JSON
         </button>
 
-        {/* Download PDF */}
+        {/* Download / Generate PDF */}
         <button
           onClick={handleDownloadPdf}
-          aria-label="Download incident PDF report"
+          disabled={pdfBusy}
+          aria-label={data?.has_report ? "Download incident PDF report" : "Generate incident PDF report"}
+          title={data?.has_report ? undefined : "No report exists yet for this incident — click to generate one"}
           style={{
             padding: "5px 12px",
             borderRadius: 7,
@@ -2541,13 +2575,37 @@ export default function AttackReconstructionView({
             fontWeight: 700,
             fontSize: 10,
             letterSpacing: 0.5,
-            cursor: "pointer",
+            cursor: pdfBusy ? "wait" : "pointer",
+            opacity: pdfBusy ? 0.6 : 1,
             flexShrink: 0,
             transition: "all 0.15s",
           }}
         >
-          Download PDF
+          {pdfBusy ? "Working…" : data?.has_report ? "Download PDF" : "Generate Report"}
         </button>
+
+        {pdfError && (
+          <span
+            role="alert"
+            style={{
+              fontSize: 10,
+              fontWeight: 600,
+              color: "#fca5a5",
+              background: "rgba(239,68,68,0.08)",
+              border: "1px solid rgba(239,68,68,0.25)",
+              borderRadius: 6,
+              padding: "4px 9px",
+              flexShrink: 1,
+              maxWidth: 320,
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+              whiteSpace: "nowrap",
+            }}
+            title={pdfError}
+          >
+            {pdfError}
+          </span>
+        )}
       </div>
 
       {/* ── Investigation lifecycle bar ──────────────────────────────────────── */}
@@ -2585,7 +2643,7 @@ export default function AttackReconstructionView({
           <div
             style={{
               background: "linear-gradient(135deg, #0d1629, #0a1120)",
-              border: "1px solid #1e293b",
+              border: "1px solid var(--border-color)",
               borderRadius: 14,
               padding: "14px 16px",
               display: "flex",
@@ -2600,7 +2658,7 @@ export default function AttackReconstructionView({
                 fontSize: 9,
                 fontWeight: 700,
                 letterSpacing: 1.8,
-                color: "#475569",
+                color: "var(--text-secondary)",
                 textTransform: "uppercase",
                 alignSelf: "flex-start",
               }}
@@ -2614,7 +2672,7 @@ export default function AttackReconstructionView({
           <div
             style={{
               background: "linear-gradient(135deg, #0d1629, #0a1120)",
-              border: "1px solid #1e293b",
+              border: "1px solid var(--border-color)",
               borderRadius: 14,
               padding: "14px 16px",
               display: "flex",
@@ -2630,7 +2688,7 @@ export default function AttackReconstructionView({
                 fontSize: 9,
                 fontWeight: 700,
                 letterSpacing: 1.8,
-                color: "#475569",
+                color: "var(--text-secondary)",
                 textTransform: "uppercase",
               }}
             >
@@ -2638,9 +2696,9 @@ export default function AttackReconstructionView({
             </div>
 
             {[
-              { k: "Hostname", v: data?.hostname ?? data?.endpoint_id ?? "—", color: "#00d4ff" },
-              { k: "IP",       v: data?.ip_address ?? "—",                     color: "#94a3b8" },
-              { k: "OS",       v: data?.os ?? "—",                             color: "#94a3b8" },
+              { k: "Hostname", v: data?.hostname ?? data?.endpoint_id ?? "—", color: "var(--accent-cyan)" },
+              { k: "IP",       v: data?.ip_address ?? "—",                     color: "var(--text-secondary)" },
+              { k: "OS",       v: data?.os ?? "—",                             color: "var(--text-secondary)" },
               { k: "User",     v: data?.username ?? "—",                       color: "#60a5fa" },
             ].map(({ k, v, color }) => (
               <div key={k} style={{ display: "flex", flexDirection: "column", gap: 1 }}>
@@ -2650,7 +2708,7 @@ export default function AttackReconstructionView({
                     fontSize: 8,
                     fontWeight: 700,
                     letterSpacing: 1.2,
-                    color: "#334155",
+                    color: "var(--text-muted)",
                     textTransform: "uppercase",
                   }}
                 >
@@ -2685,14 +2743,14 @@ export default function AttackReconstructionView({
                 alignItems: "center",
               }}
             >
-              <span style={{ fontSize: 10, color: "#475569", fontFamily: "'Fira Code', monospace" }}>
+              <span style={{ fontSize: 10, color: "var(--text-secondary)", fontFamily: "'Fira Code', monospace" }}>
                 Timeline Events
               </span>
               <span
                 style={{
                   fontSize: 18,
                   fontWeight: 800,
-                  color: "#00d4ff",
+                  color: "var(--accent-cyan)",
                   fontFamily: "'Fira Code', monospace",
                 }}
               >
@@ -2801,7 +2859,7 @@ export default function AttackReconstructionView({
                       fontSize: 9,
                       fontWeight: 700,
                       letterSpacing: 1.8,
-                      color: "#475569",
+                      color: "var(--text-secondary)",
                       textTransform: "uppercase",
                     }}
                   >
@@ -2811,7 +2869,7 @@ export default function AttackReconstructionView({
                     style={{
                       fontFamily: "'Fira Code', monospace",
                       fontSize: 9,
-                      color: "#334155",
+                      color: "var(--text-muted)",
                     }}
                   >
                     Step {replayStep + 1}/{Math.max(events.length, 1)}
@@ -2823,7 +2881,7 @@ export default function AttackReconstructionView({
                   style={{
                     flex: 1,
                     background: "linear-gradient(135deg, #0d1629, #0a1120)",
-                    border: "1px solid #1e293b",
+                    border: "1px solid var(--border-color)",
                     borderRadius: 14,
                     overflow: "hidden",
                     display: "flex",
@@ -2838,7 +2896,7 @@ export default function AttackReconstructionView({
                         display: "flex",
                         alignItems: "center",
                         justifyContent: "center",
-                        color: "#334155",
+                        color: "var(--text-muted)",
                         fontSize: 12,
                         fontStyle: "italic",
                         padding: 24,
@@ -2947,7 +3005,7 @@ export default function AttackReconstructionView({
           <div
             style={{
               background: "linear-gradient(135deg, #0d1629, #0a1120)",
-              border: "1px solid #1e293b",
+              border: "1px solid var(--border-color)",
               borderRadius: 14,
               overflow: "hidden",
               flexShrink: 0,
@@ -2956,7 +3014,7 @@ export default function AttackReconstructionView({
             <div
               style={{
                 padding: "10px 16px",
-                borderBottom: "1px solid #1e293b",
+                borderBottom: "1px solid var(--border-color)",
                 display: "flex",
                 alignItems: "center",
                 gap: 8,
@@ -2969,7 +3027,7 @@ export default function AttackReconstructionView({
                   fontSize: 9,
                   fontWeight: 700,
                   letterSpacing: 1.5,
-                  color: "#475569",
+                  color: "var(--text-secondary)",
                   textTransform: "uppercase",
                   flex: 1,
                 }}
@@ -3002,7 +3060,7 @@ export default function AttackReconstructionView({
                       key={i}
                       style={{
                         fontSize: 11,
-                        color: "#94a3b8",
+                        color: "var(--text-secondary)",
                         padding: "4px 8px",
                         background: "rgba(0,212,255,0.04)",
                         border: "1px solid rgba(0,212,255,0.12)",
@@ -3023,7 +3081,7 @@ export default function AttackReconstructionView({
                   fontSize: 8,
                   fontWeight: 700,
                   letterSpacing: 1.5,
-                  color: "#334155",
+                  color: "var(--text-muted)",
                   textTransform: "uppercase",
                   marginTop: 2,
                 }}
@@ -3038,7 +3096,7 @@ export default function AttackReconstructionView({
               <div
                 style={{
                   fontSize: 9,
-                  color: "#334155",
+                  color: "var(--text-muted)",
                   fontStyle: "italic",
                   marginTop: 4,
                 }}
@@ -3052,7 +3110,7 @@ export default function AttackReconstructionView({
           <div
             style={{
               background: "linear-gradient(135deg, #0d1629, #0a1120)",
-              border: "1px solid #1e293b",
+              border: "1px solid var(--border-color)",
               borderRadius: 14,
               overflow: "hidden",
               flexShrink: 0,
@@ -3061,7 +3119,7 @@ export default function AttackReconstructionView({
             <div
               style={{
                 padding: "10px 16px",
-                borderBottom: "1px solid #1e293b",
+                borderBottom: "1px solid var(--border-color)",
                 display: "flex",
                 alignItems: "center",
                 gap: 8,
@@ -3074,7 +3132,7 @@ export default function AttackReconstructionView({
                   fontSize: 9,
                   fontWeight: 700,
                   letterSpacing: 1.5,
-                  color: "#475569",
+                  color: "var(--text-secondary)",
                   textTransform: "uppercase",
                   flex: 1,
                 }}
@@ -3100,10 +3158,10 @@ export default function AttackReconstructionView({
 
           {/* Response Plan details — shown when plan data is available */}
           {data?.plan && (
-            <div style={{ background: "linear-gradient(135deg, #0d1629, #0a1120)", border: "1px solid #1e293b", borderRadius: 14, overflow: "hidden", flexShrink: 0 }}>
-              <div style={{ padding: "10px 16px", borderBottom: "1px solid #1e293b", display: "flex", alignItems: "center", gap: 8 }}>
-                <span style={{ fontSize: 13, color: "#00d4ff" }}>◈</span>
-                <span style={{ fontFamily: "'Fira Code', monospace", fontSize: 9, fontWeight: 700, letterSpacing: 1.5, color: "#475569", textTransform: "uppercase" }}>
+            <div style={{ background: "linear-gradient(135deg, #0d1629, #0a1120)", border: "1px solid var(--border-color)", borderRadius: 14, overflow: "hidden", flexShrink: 0 }}>
+              <div style={{ padding: "10px 16px", borderBottom: "1px solid var(--border-color)", display: "flex", alignItems: "center", gap: 8 }}>
+                <span style={{ fontSize: 13, color: "var(--accent-cyan)" }}>◈</span>
+                <span style={{ fontFamily: "'Fira Code', monospace", fontSize: 9, fontWeight: 700, letterSpacing: 1.5, color: "var(--text-secondary)", textTransform: "uppercase" }}>
                   Response Plan
                 </span>
               </div>
@@ -3111,7 +3169,7 @@ export default function AttackReconstructionView({
                 {/* Plan status + MITRE badges */}
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                   {(data.plan as any).status && (
-                    <span style={{ fontSize: 10, fontWeight: 700, color: "#00d4ff", background: "rgba(0,212,255,0.1)", border: "1px solid rgba(0,212,255,0.25)", borderRadius: 6, padding: "2px 8px" }}>
+                    <span style={{ fontSize: 10, fontWeight: 700, color: "var(--accent-cyan)", background: "rgba(0,212,255,0.1)", border: "1px solid rgba(0,212,255,0.25)", borderRadius: 6, padding: "2px 8px" }}>
                       {String((data.plan as any).status).toUpperCase()}
                     </span>
                   )}
@@ -3129,17 +3187,17 @@ export default function AttackReconstructionView({
                 {/* Recommended actions chips */}
                 {Array.isArray((data.plan as any).recommended_actions) && (data.plan as any).recommended_actions.length > 0 && (
                   <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                    <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: 1.5, color: "#334155", textTransform: "uppercase", fontFamily: "'Fira Code', monospace" }}>
+                    <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: 1.5, color: "var(--text-muted)", textTransform: "uppercase", fontFamily: "'Fira Code', monospace" }}>
                       Recommended Actions
                     </div>
                     <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
                       {(data.plan as any).recommended_actions.slice(0, 8).map((action: unknown, i: number) => (
-                        <span key={i} style={{ fontSize: 10, color: "#94a3b8", background: "rgba(148,163,184,0.08)", border: "1px solid rgba(148,163,184,0.15)", borderRadius: 5, padding: "2px 7px", fontFamily: "'Fira Code', monospace" }}>
+                        <span key={i} style={{ fontSize: 10, color: "var(--text-secondary)", background: "rgba(148,163,184,0.08)", border: "1px solid rgba(148,163,184,0.15)", borderRadius: 5, padding: "2px 7px", fontFamily: "'Fira Code', monospace" }}>
                           {String(action ?? "").replace(/_/g, " ")}
                         </span>
                       ))}
                       {(data.plan as any).recommended_actions.length > 8 && (
-                        <span style={{ fontSize: 10, color: "#475569", fontStyle: "italic" }}>
+                        <span style={{ fontSize: 10, color: "var(--text-secondary)", fontStyle: "italic" }}>
                           +{(data.plan as any).recommended_actions.length - 8} more
                         </span>
                       )}
@@ -3154,7 +3212,7 @@ export default function AttackReconstructionView({
           <div
             style={{
               background: "linear-gradient(135deg, #0d1629, #0a1120)",
-              border: "1px solid #1e293b",
+              border: "1px solid var(--border-color)",
               borderRadius: 14,
               overflow: "hidden",
               flexShrink: 0,
@@ -3163,7 +3221,7 @@ export default function AttackReconstructionView({
             <div
               style={{
                 padding: "10px 16px",
-                borderBottom: "1px solid #1e293b",
+                borderBottom: "1px solid var(--border-color)",
                 display: "flex",
                 alignItems: "center",
                 gap: 8,
@@ -3176,7 +3234,7 @@ export default function AttackReconstructionView({
                   fontSize: 9,
                   fontWeight: 700,
                   letterSpacing: 1.5,
-                  color: "#475569",
+                  color: "var(--text-secondary)",
                   textTransform: "uppercase",
                 }}
               >
@@ -3194,9 +3252,9 @@ export default function AttackReconstructionView({
                   width: "100%",
                   padding: "10px 12px",
                   borderRadius: 8,
-                  border: "1px solid #334155",
-                  background: "#0a1120",
-                  color: "#f1f5f9",
+                  border: "1px solid var(--border-color)",
+                  background: "var(--bg-primary)",
+                  color: "var(--text-primary)",
                   fontSize: 12,
                   fontFamily: "inherit",
                   resize: "vertical",

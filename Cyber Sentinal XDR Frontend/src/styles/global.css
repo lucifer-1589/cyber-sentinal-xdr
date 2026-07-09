@@ -1,4 +1,6 @@
 /* Cyber Sentinel XDR — Global styles */
+/* Theme transitions are handled in theme.css */
+
 :root {
   --color-bg: #050b18;
   --color-bg-card: rgba(0, 20, 40, 0.85);

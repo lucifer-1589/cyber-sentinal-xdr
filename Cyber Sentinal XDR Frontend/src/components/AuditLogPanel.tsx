@@ -174,8 +174,8 @@ export default function AuditLogPanel({ socket: externalSocket }: AuditLogPanelP
   return (
     <div
       style={{
-        background: 'linear-gradient(135deg, rgba(0,20,40,0.9) 0%, rgba(0,10,25,0.95) 100%)',
-        border: '1px solid rgba(0,212,255,0.15)',
+        background: 'linear-gradient(135deg, var(--bg-card) 0%, var(--bg-primary) 100%)',
+        border: '1px solid var(--border-color-strong)',
         borderRadius: 14,
         overflow: 'hidden',
         display: 'flex',
@@ -188,7 +188,7 @@ export default function AuditLogPanel({ socket: externalSocket }: AuditLogPanelP
       <div
         style={{
           padding: '14px 20px',
-          borderBottom: '1px solid rgba(0,212,255,0.1)',
+          borderBottom: '1px solid var(--border-color)',
           display: 'flex',
           alignItems: 'center',
           gap: 12,
@@ -200,7 +200,7 @@ export default function AuditLogPanel({ socket: externalSocket }: AuditLogPanelP
           style={{
             fontSize: 12,
             fontWeight: 700,
-            color: '#00d4ff',
+            color: 'var(--accent-cyan)',
             letterSpacing: 2,
             textTransform: 'uppercase',
           }}
@@ -209,8 +209,8 @@ export default function AuditLogPanel({ socket: externalSocket }: AuditLogPanelP
         </span>
         <span
           style={{
-            background: 'rgba(0,212,255,0.1)',
-            color: '#00d4ff',
+            background: 'var(--border-color)',
+            color: 'var(--accent-cyan)',
             borderRadius: 10,
             padding: '1px 8px',
             fontSize: 10,
@@ -227,9 +227,9 @@ export default function AuditLogPanel({ socket: externalSocket }: AuditLogPanelP
           style={{
             padding: '4px 12px',
             borderRadius: 20,
-            border: '1px solid rgba(0,212,255,0.3)',
-            background: loadingHistory ? 'rgba(0,212,255,0.05)' : 'rgba(0,212,255,0.08)',
-            color: loadingHistory ? '#334155' : '#00d4ff',
+            border: '1px solid var(--border-color-strong)',
+            background: loadingHistory ? 'var(--accent-cyan-dim)' : 'var(--accent-cyan-dim)',
+            color: loadingHistory ? 'var(--text-muted)' : 'var(--accent-cyan)',
             fontSize: 10,
             fontWeight: 700,
             cursor: loadingHistory ? 'not-allowed' : 'pointer',
@@ -253,14 +253,14 @@ export default function AuditLogPanel({ socket: externalSocket }: AuditLogPanelP
                 padding: '4px 12px',
                 borderRadius: 20,
                 border: filter === f
-                  ? `1px solid ${f === 'failure' ? '#ff3366' : f === 'success' ? '#00ff88' : '#00d4ff'}`
-                  : '1px solid rgba(255,255,255,0.08)',
+                  ? `1px solid ${f === 'failure' ? '#ff3366' : f === 'success' ? '#00ff88' : 'var(--accent-cyan)'}`
+                  : '1px solid var(--border-color)',
                 background: filter === f
-                  ? f === 'failure' ? 'rgba(255,51,102,0.15)' : f === 'success' ? 'rgba(0,255,136,0.1)' : 'rgba(0,212,255,0.1)'
-                  : 'rgba(0,20,40,0.5)',
+                  ? f === 'failure' ? 'rgba(255,51,102,0.15)' : f === 'success' ? 'rgba(0,255,136,0.1)' : 'var(--border-color)'
+                  : 'var(--bg-card)',
                 color: filter === f
-                  ? f === 'failure' ? '#ff6688' : f === 'success' ? '#00ff88' : '#00d4ff'
-                  : '#6b8fa3',
+                  ? f === 'failure' ? '#ff6688' : f === 'success' ? '#00ff88' : 'var(--accent-cyan)'
+                  : 'var(--text-secondary)',
                 fontSize: 10,
                 fontWeight: 700,
                 cursor: 'pointer',
@@ -282,8 +282,8 @@ export default function AuditLogPanel({ socket: externalSocket }: AuditLogPanelP
           gridTemplateColumns: '140px 130px 1fr 120px 80px',
           gap: 0,
           padding: '8px 20px',
-          background: 'rgba(0,0,0,0.3)',
-          borderBottom: '1px solid rgba(255,255,255,0.05)',
+          background: 'var(--bg-secondary)',
+          borderBottom: '1px solid var(--border-color)',
           flexShrink: 0,
         }}
       >
@@ -293,7 +293,7 @@ export default function AuditLogPanel({ socket: externalSocket }: AuditLogPanelP
             style={{
               fontSize: 9,
               fontWeight: 700,
-              color: '#6b8fa3',
+              color: 'var(--text-muted)',
               letterSpacing: 1.5,
               textTransform: 'uppercase',
             }}
@@ -310,7 +310,7 @@ export default function AuditLogPanel({ socket: externalSocket }: AuditLogPanelP
             style={{
               padding: '48px 20px',
               textAlign: 'center',
-              color: '#6b8fa3',
+              color: 'var(--text-muted)',
               fontSize: 13,
             }}
           >
@@ -330,7 +330,7 @@ export default function AuditLogPanel({ socket: externalSocket }: AuditLogPanelP
                   gridTemplateColumns: '140px 130px 1fr 120px 80px',
                   gap: 0,
                   padding: '10px 20px',
-                  borderBottom: '1px solid rgba(255,255,255,0.04)',
+                  borderBottom: '1px solid var(--border-color)',
                   alignItems: 'center',
                   background:
                     event.status === 'failure'
@@ -342,7 +342,7 @@ export default function AuditLogPanel({ socket: externalSocket }: AuditLogPanelP
                 <span
                   style={{
                     fontSize: 11,
-                    color: '#6b8fa3',
+                    color: 'var(--text-secondary)',
                     fontFamily: 'monospace',
                     whiteSpace: 'nowrap',
                     overflow: 'hidden',
@@ -356,7 +356,7 @@ export default function AuditLogPanel({ socket: externalSocket }: AuditLogPanelP
                 <span
                   style={{
                     fontSize: 12,
-                    color: event.user === 'SOAR' ? '#f59e0b' : '#e0f4ff',
+                    color: event.user === 'SOAR' ? '#f59e0b' : 'var(--text-primary)',
                     fontWeight: 600,
                     overflow: 'hidden',
                     textOverflow: 'ellipsis',
@@ -370,7 +370,7 @@ export default function AuditLogPanel({ socket: externalSocket }: AuditLogPanelP
                 <span
                   style={{
                     fontSize: 11,
-                    color: '#94a3b8',
+                    color: 'var(--text-secondary)',
                     overflow: 'hidden',
                     textOverflow: 'ellipsis',
                     whiteSpace: 'nowrap',
@@ -385,7 +385,7 @@ export default function AuditLogPanel({ socket: externalSocket }: AuditLogPanelP
                 <span
                   style={{
                     fontSize: 11,
-                    color: '#00d4ff',
+                    color: 'var(--accent-cyan)',
                     fontFamily: 'monospace',
                     overflow: 'hidden',
                     textOverflow: 'ellipsis',

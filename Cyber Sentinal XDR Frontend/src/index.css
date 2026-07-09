@@ -106,6 +106,30 @@ table tbody tr:hover {
 .xdr-btn:active:not(:disabled) { transform: translateY(0px) scale(0.98); }
 .xdr-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
+/* ── Generic spin (used by inline micro-spinners in buttons) ── */
+@keyframes xdr-spin { to { transform: rotate(360deg); } }
+
+/* ── Dual Orbit Loader ─────────────────────────────────────── */
+@keyframes xdr-orbit-cw  { to { transform: rotate(360deg);  } }
+@keyframes xdr-orbit-ccw { to { transform: rotate(-360deg); } }
+@keyframes xdr-core-pulse {
+  0%, 100% { transform: scale(1);    opacity: 1;    }
+  50%       { transform: scale(1.38); opacity: 0.55; }
+}
+@keyframes xdr-label-blink {
+  0%, 100% { opacity: 0.85; }
+  50%       { opacity: 0.38; }
+}
+
+/* ── Border Draw — SVG stroke animation (triggered by global JS) */
+@keyframes xdr-border-draw-stroke {
+  to { stroke-dashoffset: 0; }
+}
+@keyframes xdr-border-draw-fade {
+  0%, 75% { opacity: 1; }
+  100%    { opacity: 0; }
+}
+
 /* ── Reduced motion ────────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }

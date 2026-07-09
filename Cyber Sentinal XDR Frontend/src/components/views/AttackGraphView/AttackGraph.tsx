@@ -62,7 +62,7 @@ function EdgeLabel({ link }: { link: GraphEdge }) {
   return (
     <g transform={`translate(${mx},${my})`}>
       <rect x="-32" y="-9" width="64" height="18" rx="4"
-        fill="#0a1120" stroke="#1e293b" strokeWidth="1" />
+        fill="var(--bg-primary)" stroke="#1e293b" strokeWidth="1" />
       <text textAnchor="middle" dominantBaseline="central"
         fontSize="9"
         fill={link.malicious ? "#fca5a5" : "#94a3b8"}
@@ -141,7 +141,7 @@ function NodeTooltip({ node, x, y }: TooltipState) {
           {node.mitre_technique && <><span>MITRE</span><span style={{ color: "#a78bfa", fontFamily: "monospace" }}>{node.mitre_technique}</span></>}
           {tsDisplay        && <><span>Time</span><span style={{ fontFamily: "monospace" }}>{tsDisplay}</span></>}
           {node.shap_reasons && node.shap_reasons.length > 0 && (
-            <><span>SHAP</span><span style={{ color: "#94a3b8" }} className={styles.trunc}>{node.shap_reasons.slice(0, 2).join(", ")}</span></>
+            <><span>SHAP</span><span style={{ color: "var(--text-secondary)" }} className={styles.trunc}>{node.shap_reasons.slice(0, 2).join(", ")}</span></>
           )}
         </div>
         <div className={styles.tooltipRisk}>
@@ -693,7 +693,7 @@ export default function AttackGraph({ data, onNodeClick, highlightedPath = [], f
                     {/* Outer ring */}
                     <circle
                       r={style.size}
-                      fill="#0a1120"
+                      fill="var(--bg-primary)"
                       stroke={c}
                       strokeWidth={isHov ? 2.5 : isCrit ? 2.2 : n.type === "endpoint" ? 2.0 : 1.6}
                       filter={
@@ -750,7 +750,7 @@ export default function AttackGraph({ data, onNodeClick, highlightedPath = [], f
                         <circle
                           r="9"
                           fill={SEV_COLOR[n.severity]}
-                          stroke="#0a1120"
+                          stroke="var(--bg-primary)"
                           strokeWidth="1.5"
                         />
                         <text

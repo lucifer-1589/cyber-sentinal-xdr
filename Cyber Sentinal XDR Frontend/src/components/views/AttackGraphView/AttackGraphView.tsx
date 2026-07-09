@@ -2,6 +2,7 @@
 // Converted from app.jsx; sidebar/topbar provided by NetworkMonitor.tsx
 
 import React, { useState, useEffect, useCallback, Component, ErrorInfo } from "react";
+import DualOrbitLoader from "../../shared/DualOrbitLoader";
 import StatCard from "../../shared/StatCard";
 import GraphControls, { GraphLegend } from "./GraphControls";
 import AttackGraph from "./AttackGraph";
@@ -134,7 +135,7 @@ class GraphErrorBoundary extends Component<
           {process.env.NODE_ENV === "development" && this.state.error && (
             <div
               style={{
-                color: "#475569",
+                color: "var(--text-secondary)",
                 fontSize: 10,
                 fontFamily: "monospace",
                 maxWidth: 400,
@@ -510,7 +511,7 @@ export default function AttackGraphView({ onAlertCountChange, fusionHighThreshol
                   fontSize: 9,
                   fontWeight: 800,
                   letterSpacing: 1.5,
-                  color: "#64748b",
+                  color: "var(--text-muted)",
                   textTransform: "uppercase" as const,
                   fontFamily: "'Fira Code', monospace",
                 }}
@@ -596,7 +597,7 @@ export default function AttackGraphView({ onAlertCountChange, fusionHighThreshol
                       <span
                         style={{
                           fontSize: 8,
-                          color: "#334155",
+                          color: "var(--text-muted)",
                           fontFamily: "'Fira Code', monospace",
                         }}
                       >
@@ -624,7 +625,7 @@ export default function AttackGraphView({ onAlertCountChange, fusionHighThreshol
                     <div
                       style={{
                         fontSize: 9,
-                        color: "#64748b",
+                        color: "var(--text-muted)",
                         marginBottom: 4,
                         overflow: "hidden",
                         textOverflow: "ellipsis",
@@ -687,7 +688,7 @@ export default function AttackGraphView({ onAlertCountChange, fusionHighThreshol
               style={{
                 background: "rgba(10,17,32,0.85)",
                 border: "1px solid rgba(30,41,59,0.7)",
-                color: "#64748b",
+                color: "var(--text-muted)",
                 padding: "4px 10px",
                 borderRadius: 6,
                 fontSize: 10,
@@ -696,7 +697,7 @@ export default function AttackGraphView({ onAlertCountChange, fusionHighThreshol
               }}
             >
               Last updated:{" "}
-              <span style={{ color: "#94a3b8" }}>
+              <span style={{ color: "var(--text-secondary)" }}>
                 {lastUpdatedTime
                   ? lastUpdatedTime.toLocaleTimeString("en-US", { hour12: false })
                   : "—"}
@@ -708,7 +709,7 @@ export default function AttackGraphView({ onAlertCountChange, fusionHighThreshol
               style={{
                 background: "rgba(10,17,32,0.85)",
                 border: "1px solid rgba(30,41,59,0.7)",
-                color: "#94a3b8",
+                color: "var(--text-secondary)",
                 padding: "4px 10px",
                 borderRadius: 6,
                 fontSize: 10,
@@ -748,7 +749,7 @@ export default function AttackGraphView({ onAlertCountChange, fusionHighThreshol
                     style={{
                       background: "rgba(245,158,11,0.12)",
                       border: "1px solid rgba(245,158,11,0.45)",
-                      color: "#f59e0b",
+                      color: "var(--accent-amber)",
                       padding: "4px 10px",
                       borderRadius: 6,
                       fontSize: 10,
@@ -793,7 +794,7 @@ export default function AttackGraphView({ onAlertCountChange, fusionHighThreshol
                 zIndex: 6,
                 background: "rgba(71,85,105,0.12)",
                 border: "1px solid rgba(71,85,105,0.35)",
-                color: "#94a3b8",
+                color: "var(--text-secondary)",
                 padding: "5px 12px",
                 borderRadius: 6,
                 fontSize: 10,
@@ -830,29 +831,9 @@ export default function AttackGraphView({ onAlertCountChange, fusionHighThreshol
                 justifyContent: "center",
                 background: "rgba(5,10,20,0.85)",
                 zIndex: 10,
-                flexDirection: "column",
-                gap: 16,
               }}
             >
-              <div
-                style={{
-                  width: 48,
-                  height: 48,
-                  border: "3px solid #00d4ff",
-                  borderTopColor: "transparent",
-                  borderRadius: "50%",
-                  animation: "spin 1s linear infinite",
-                }}
-              />
-              <span
-                style={{
-                  color: "#00d4ff",
-                  fontFamily: "'Fira Code', monospace",
-                  fontSize: 13,
-                }}
-              >
-                Loading attack graph from backend...
-              </span>
+              <DualOrbitLoader size={56} label="Loading attack graph from backend..." />
             </div>
           )}
 
@@ -938,7 +919,7 @@ export default function AttackGraphView({ onAlertCountChange, fusionHighThreshol
                     <span
                       style={{
                         fontSize: 8,
-                        color: "#475569",
+                        color: "var(--text-secondary)",
                         fontFamily: "'Fira Code', monospace",
                       }}
                     >
@@ -949,7 +930,7 @@ export default function AttackGraphView({ onAlertCountChange, fusionHighThreshol
                     style={{
                       fontSize: 12,
                       fontWeight: 700,
-                      color: "#f1f5f9",
+                      color: "var(--text-primary)",
                       lineHeight: 1.4,
                     }}
                   >
@@ -962,7 +943,7 @@ export default function AttackGraphView({ onAlertCountChange, fusionHighThreshol
                   style={{
                     background: "none",
                     border: "1px solid rgba(71,85,105,0.35)",
-                    color: "#64748b",
+                    color: "var(--text-muted)",
                     width: 28,
                     height: 28,
                     borderRadius: 6,
@@ -997,7 +978,7 @@ export default function AttackGraphView({ onAlertCountChange, fusionHighThreshol
                     <div
                       style={{
                         fontSize: 12,
-                        color: "#00d4ff",
+                        color: "var(--accent-cyan)",
                         fontFamily: "'Fira Code', monospace",
                         background: "rgba(0,212,255,0.06)",
                         border: "1px solid rgba(0,212,255,0.15)",
@@ -1104,10 +1085,10 @@ export default function AttackGraphView({ onAlertCountChange, fusionHighThreshol
                   >
                     <span>TIMELINE</span>
                     {incidentLoading && (
-                      <span style={{ color: "#00d4ff", fontSize: 9 }}>Loading...</span>
+                      <span style={{ color: "var(--accent-cyan)", fontSize: 9 }}>Loading...</span>
                     )}
                     {!incidentLoading && replaySteps.length > 0 && (
-                      <span style={{ color: "#475569", fontSize: 9 }}>
+                      <span style={{ color: "var(--text-secondary)", fontSize: 9 }}>
                         {replaySteps.length} events
                       </span>
                     )}
@@ -1174,7 +1155,7 @@ export default function AttackGraphView({ onAlertCountChange, fusionHighThreshol
                                 <span
                                   style={{
                                     fontSize: 8,
-                                    color: "#334155",
+                                    color: "var(--text-muted)",
                                     fontFamily: "'Fira Code', monospace",
                                   }}
                                 >
@@ -1246,7 +1227,7 @@ export default function AttackGraphView({ onAlertCountChange, fusionHighThreshol
                     <div
                       style={{
                         fontSize: 10,
-                        color: "#334155",
+                        color: "var(--text-muted)",
                         fontStyle: "italic",
                         padding: "8px 0",
                       }}
@@ -1290,7 +1271,7 @@ export default function AttackGraphView({ onAlertCountChange, fusionHighThreshol
                         style={{
                           ...evidenceValStyle,
                           fontSize: 9,
-                          color: "#f59e0b",
+                          color: "var(--accent-amber)",
                         }}
                       >
                         {selectedIncident.attack_type}
@@ -1337,7 +1318,7 @@ const sectionHeadStyle: React.CSSProperties = {
   fontSize: 9,
   fontWeight: 800,
   letterSpacing: 1.5,
-  color: "#475569",
+  color: "var(--text-secondary)",
   textTransform: "uppercase",
   marginBottom: 7,
   fontFamily: "'Fira Code', monospace",
@@ -1357,7 +1338,7 @@ const evidenceLblStyle: React.CSSProperties = {
   fontSize: 8,
   fontWeight: 700,
   letterSpacing: 1,
-  color: "#334155",
+  color: "var(--text-muted)",
   textTransform: "uppercase",
   fontFamily: "'Fira Code', monospace",
 };
@@ -1365,6 +1346,6 @@ const evidenceLblStyle: React.CSSProperties = {
 const evidenceValStyle: React.CSSProperties = {
   fontSize: 16,
   fontWeight: 800,
-  color: "#f1f5f9",
+  color: "var(--text-primary)",
   fontFamily: "'Fira Code', monospace",
 };

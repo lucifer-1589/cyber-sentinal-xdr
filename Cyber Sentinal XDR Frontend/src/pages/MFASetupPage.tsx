@@ -5,6 +5,7 @@ import { toast } from 'react-hot-toast';
 import { enable2FA, verify2FASetup, clearTokens } from '../services/authService';
 import { MFASetupResponse } from '../types/auth';
 import OTPInput from '../components/OTPInput';
+import DualOrbitLoader from '../components/shared/DualOrbitLoader';
 
 export default function MFASetupPage() {
   const navigate = useNavigate();
@@ -130,15 +131,8 @@ export default function MFASetupPage() {
         </div>
 
         {fetching ? (
-          <div style={{ textAlign: 'center', color: '#6b8fa3', padding: 40 }}>
-            <motion.div
-              animate={{ rotate: 360 }}
-              transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
-              style={{ display: 'inline-block', fontSize: 24 }}
-            >
-              ⟳
-            </motion.div>
-            <p style={{ marginTop: 12, fontSize: 13 }}>Generating secret key...</p>
+          <div style={{ display: 'flex', justifyContent: 'center', padding: '40px 0' }}>
+            <DualOrbitLoader size={52} label="Generating secret key..." />
           </div>
         ) : mfaData ? (
           <form onSubmit={handleVerify} style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
