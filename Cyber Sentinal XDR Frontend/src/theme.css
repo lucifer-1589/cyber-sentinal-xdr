@@ -1,0 +1,105 @@
+/* =========================================================
+ * Cyber Sentinel XDR — Theme System
+ * Two themes: "dark" (default cybersecurity) and "light" (enterprise)
+ * Applied via data-theme attribute on document.documentElement
+ * ========================================================= */
+
+/* ── Dark theme (default) ─────────────────────────────────── */
+[data-theme="dark"] {
+  --bg-primary:    #0a0e1a;
+  --bg-secondary:  #0f1629;
+  --bg-card:       #111827;
+  --bg-card-hover: #1a2235;
+  --bg-sidebar:    #080c18;
+  --bg-surface:    #141d2f;
+  --bg-input:      #1a2235;
+
+  --text-primary:  #e2e8f0;
+  --text-secondary: #94a3b8;
+  --text-muted:    #64748b;
+  --text-heading:  #f1f5f9;
+
+  --border-color:       rgba(255,255,255,0.08);
+  --border-color-strong: rgba(255,255,255,0.16);
+
+  --accent-cyan:     #00d4ff;
+  --accent-cyan-dim: rgba(0,212,255,0.15);
+  --accent-green:    #10b981;
+  --accent-amber:    #f59e0b;
+  --accent-red:      #ef4444;
+  --accent-purple:   #8b5cf6;
+
+  --severity-critical: #ff2d55;
+  --severity-high:     #ff6b35;
+  --severity-medium:   #f59e0b;
+  --severity-low:      #10b981;
+
+  --scrollbar-track:        #0a0e1a;
+  --scrollbar-thumb:        #1e293b;
+  --scrollbar-thumb-hover:  #334155;
+
+  --table-header-bg:  rgba(0,212,255,0.06);
+  --table-row-hover:  rgba(255,255,255,0.03);
+  --table-border:     rgba(255,255,255,0.06);
+
+  --modal-bg:      #0f1629;
+  --modal-overlay: rgba(0,0,0,0.7);
+
+  --shadow-sm:       0 1px 4px rgba(0,0,0,0.4);
+  --shadow-md:       0 2px 12px rgba(0,0,0,0.5);
+  --shadow-lg:       0 4px 24px rgba(0,0,0,0.6);
+  --shadow-glow-cyan: 0 0 20px rgba(0,212,255,0.2);
+}
+
+/* ── Light theme — clean enterprise ──────────────────────── */
+[data-theme="light"] {
+  --bg-primary:    #f0f4f8;
+  --bg-secondary:  #e8edf5;
+  --bg-card:       #ffffff;
+  --bg-card-hover: #f8fafc;
+  --bg-sidebar:    #1e293b;
+  --bg-surface:    #f8fafc;
+  --bg-input:      #f1f5f9;
+
+  --text-primary:  #1e293b;
+  --text-secondary: #475569;
+  --text-muted:    #94a3b8;
+  --text-heading:  #0f172a;
+
+  --border-color:       rgba(0,0,0,0.10);
+  --border-color-strong: rgba(0,0,0,0.20);
+
+  --accent-cyan:     #0284c7;
+  --accent-cyan-dim: rgba(2,132,199,0.12);
+  --accent-green:    #059669;
+  --accent-amber:    #d97706;
+  --accent-red:      #dc2626;
+  --accent-purple:   #7c3aed;
+
+  --severity-critical: #dc2626;
+  --severity-high:     #ea580c;
+  --severity-medium:   #d97706;
+  --severity-low:      #059669;
+
+  --scrollbar-track:        #e8edf5;
+  --scrollbar-thumb:        #cbd5e1;
+  --scrollbar-thumb-hover:  #94a3b8;
+
+  --table-header-bg:  rgba(2,132,199,0.06);
+  --table-row-hover:  rgba(0,0,0,0.03);
+  --table-border:     rgba(0,0,0,0.08);
+
+  --modal-bg:      #ffffff;
+  --modal-overlay: rgba(0,0,0,0.5);
+
+  --shadow-sm:        0 1px 4px rgba(0,0,0,0.08);
+  --shadow-md:        0 2px 12px rgba(0,0,0,0.12);
+  --shadow-lg:        0 4px 24px rgba(0,0,0,0.16);
+  --shadow-glow-cyan: 0 0 20px rgba(2,132,199,0.15);
+}
+
+/* ── Scrollbar (theme-aware) ──────────────────────────────── */
+::-webkit-scrollbar              { width: 6px; height: 6px; }
+::-webkit-scrollbar-track        { background: var(--scrollbar-track, #0a0e1a); }
+::-webkit-scrollbar-thumb        { background: var(--scrollbar-thumb, #1e293b); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover  { background: var(--scrollbar-thumb-hover, #334155); }
