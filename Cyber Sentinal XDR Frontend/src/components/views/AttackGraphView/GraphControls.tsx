@@ -2,6 +2,7 @@
 // Converted from GraphControls.jsx
 
 import React from "react";
+import toast from "react-hot-toast";
 import LiveIndicator from "../../shared/LiveIndicator";
 import styles from "./attack-graph.module.css";
 
@@ -120,7 +121,29 @@ export default function GraphControls({
       ? Math.ceil((totalSteps - replayStep) / replaySpeed)
       : 0;
 
+  const noAttackYet = totalSteps === 0;
+
   const handlePlay = () => {
+    // Defense-in-depth: the Play button is disabled when noAttackYet, but
+    // guard the handler too so a stray click never silently no-ops.
+    if (noAttackYet) {
+      toast("No attack chain to replay yet — waiting for a detected attack.", {
+        duration: 3000,
+        position: "bottom-right",
+        icon: "ℹ",
+        style: {
+          background: "var(--bg-card)",
+          color: "var(--text-secondary)",
+          border: "1px solid rgba(71,85,105,0.35)",
+          borderRadius: 10,
+          fontFamily: "'Fira Code', monospace",
+          fontSize: 12,
+          fontWeight: 700,
+          padding: "10px 16px",
+        },
+      });
+      return;
+    }
     if (replayStep >= totalSteps) {
       setReplayStep(0);
     }
@@ -152,14 +175,32 @@ export default function GraphControls({
         REPLAY CONTROLS
       </div>
 
+      {/* ── Empty state — no attack chain detected yet ── */}
+      {noAttackYet && (
+        <div
+          style={{
+            fontSize: 10,
+            color: "var(--text-muted)",
+            fontStyle: "italic",
+            padding: "6px 8px",
+            marginBottom: 8,
+            border: "1px dashed rgba(71,85,105,0.35)",
+            borderRadius: 6,
+            textAlign: "center" as const,
+          }}
+        >
+          No attack chain detected yet — controls will activate once an attack is observed.
+        </div>
+      )}
+
       {/* ── Play / Pause / Reset row ── */}
       <div className={styles.controlsRow}>
         <button
           className={`${styles.ctlBtn} ${styles.ctlPlay}`}
           onClick={handlePlay}
-          disabled={!paused}
-          aria-label="Start replay"
-          title="Play"
+          disabled={!paused || noAttackYet}
+          aria-label={noAttackYet ? "Start replay (disabled — no attack detected yet)" : "Start replay"}
+          title={noAttackYet ? "No attack chain to replay yet" : "Play"}
         >
           ▶
         </button>
@@ -177,8 +218,9 @@ export default function GraphControls({
         <button
           className={styles.ctlBtn}
           onClick={handleReset}
+          disabled={noAttackYet}
           aria-label="Reset replay to start"
-          title="Reset"
+          title={noAttackYet ? "No attack chain to reset" : "Reset"}
         >
           ↺
         </button>
@@ -187,8 +229,9 @@ export default function GraphControls({
         <button
           className={styles.ctlBtn}
           onClick={() => setReplayStep((s) => Math.min(s + 1, totalSteps))}
+          disabled={noAttackYet || replayStep >= totalSteps}
           aria-label="Step forward one chain step"
-          title="Step"
+          title={noAttackYet ? "No attack chain to step through" : "Step"}
         >
           <span style={{ fontSize: 13 }}>▷|</span>
         </button>
@@ -238,15 +281,22 @@ export default function GraphControls({
           min={0}
           max={totalSteps}
           value={replayStep}
+          disabled={noAttackYet}
           onChange={(e) => {
             setReplayStep(Number(e.target.value));
             setPaused(true);
           }}
-          aria-label={`Seek to step (current: ${replayStep} of ${totalSteps})`}
+          aria-label={
+            noAttackYet
+              ? "Seek to step (disabled — no attack detected yet)"
+              : `Seek to step (current: ${replayStep} of ${totalSteps})`
+          }
+          title={noAttackYet ? "No attack chain to seek through" : undefined}
           style={{
             width: "100%",
             accentColor: "#00d4ff",
-            cursor: "pointer",
+            cursor: noAttackYet ? "not-allowed" : "pointer",
+            opacity: noAttackYet ? 0.4 : 1,
           }}
         />
       </div>

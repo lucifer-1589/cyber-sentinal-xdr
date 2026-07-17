@@ -56,16 +56,18 @@ _MITRE_MAP = {
 
 _DEFAULT_MITRE = "T1059"
 
-# Attack types that must NEVER auto-execute regardless of severity.
-# These require human review before any SOAR action is taken.
-_NO_AUTO_EXECUTE_ATTACKS = frozenset({
-    "port scan",
-    "portscan",
-    "lateral movement",
-    "privilege escalation",
-    "insider threat",
-    "impossible travel",
-})
+# Auto-execution policy (confirmed product decision, 2026-07-10): a single
+# global switch — the "Auto-Response" toggle on the Settings page, backed by
+# the `_auto_response_enabled` flag in backend.py — controls whether ANY
+# HIGH/CRITICAL detection auto-executes, regardless of attack type or domain.
+# There is intentionally no per-attack-type carve-out here: when the toggle is
+# ON, every attack that reaches HIGH/CRITICAL severity auto-executes and
+# produces a downloadable incident report with no analyst approval step; when
+# the toggle is OFF, nothing auto-executes and every plan requires manual
+# approval via the "Respond" button, regardless of severity or attack type.
+# `generate_response_plan()` only encodes the severity half of that policy
+# (below) — the toggle itself is checked once, uniformly, at every call site
+# in backend.py that decides whether to invoke `_auto_execute_server_plan()`.
 
 
 def _match_attack(attack_type: str) -> str:
@@ -447,10 +449,7 @@ def generate_response_plan(fusion_alert: dict) -> dict:
         "contributing_signals": fusion_alert.get("contributing_signals", []),
         "shap_explanation":    shap_explanation,
         "recommended_actions": recommended_actions,
-        "auto_execute":        (
-            severity in ("HIGH", "CRITICAL")
-            and not any(kw in attack_lower for kw in _NO_AUTO_EXECUTE_ATTACKS)
-        ),
+        "auto_execute":        severity in ("HIGH", "CRITICAL"),
         "created_at":          datetime.now(timezone.utc).isoformat(),
     }
 

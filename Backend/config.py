@@ -109,10 +109,14 @@ class _Settings:
     reports_dir: str = _env("XDR_REPORTS_DIR", r"D:\Cyber Sentinal\reports")
 
     # --- SOAR ---
-    # Network interface name used by isolate_host SOAR action on the server host.
-    # Override with XDR_ISOLATE_INTERFACE env var if the interface name differs
-    # (e.g. XDR_ISOLATE_INTERFACE=Wi-Fi for wireless deployments).
-    soar_isolate_interface: str = _env("XDR_ISOLATE_INTERFACE", "Ethernet")
+    # Optional manual pin for the network interface used by isolate_host/unisolate_host
+    # SOAR actions on the server host.  Leave empty (the default) to rely entirely on
+    # live auto-detection via network_interface.detect_active_interface(), which matches
+    # by IP ownership and is always authoritative.  Set XDR_ISOLATE_INTERFACE to an
+    # explicit adapter friendly-name (e.g. "Wi-Fi 2", "Ethernet 3") only when you need
+    # to force a specific adapter that auto-detection does not pick — for instance when
+    # the server has multiple active NICs and you want the non-primary one isolated.
+    soar_isolate_interface: str = _env("XDR_ISOLATE_INTERFACE", "")
 
     # --- Malware scan path allowlist ---
     scan_allowed_roots: list = [

@@ -12,13 +12,16 @@ export interface TimelineEvent {
     | "malware_alert"
     | "sysmon_alert"
     | "response_action"
-    | "user_anomaly";
+    | "user_anomaly"
+    | "endpoint_log";
   data: Record<string, unknown>;
   step: number;              // sequential 0-based index
   /** Human-readable source label shown as a chip in the timeline row */
   source_label?: string;
   /** Normalised score 0–1 or 0–100; displayed as a percentage badge */
   score?: number;
+  /** Short human-readable explanation of what this event means in the attack chain (backend-generated) */
+  reasoning?: string;
 }
 
 /** Incident replay step from GET /incidents/{id}/replay */
@@ -59,6 +62,7 @@ const EVENT_CONFIG: Record<TimelineEvent["event_type"], EventConfig> = {
   sysmon_alert:    { icon: "🔍", color: "#a78bfa",  label: "Sysmon Alert"     },
   response_action: { icon: "🛡️", color: "#22c55e",  label: "Response Action"  },
   user_anomaly:    { icon: "👤", color: "var(--accent-amber)",  label: "User Anomaly"     },
+  endpoint_log:    { icon: "📡", color: "#3b82f6",  label: "Telemetry"        },
 };
 
 // Severity colors for fusion_alert color override
@@ -97,8 +101,18 @@ function formatTs(iso: string): string {
 function buildDescription(event: TimelineEvent): string {
   const d = event.data;
   switch (event.event_type) {
-    case "network_anomaly":
-      return `${d.attack_type ?? "Attack"} from ${d.source_ip ?? d.src_ip ?? "unknown"} → port ${d.destination_port ?? d.dest_port ?? "?"}`;
+    case "network_anomaly": {
+      const srcIp  = d.source_ip  ?? d.src_ip;
+      const dstIp  = d.destination_ip ?? d.dst_ip;
+      const dstPort = d.destination_port ?? d.dest_port;
+      // If none of the IP/port fields are populated this is a generic endpoint-
+      // telemetry alert — fall back to the human-readable `reason` string that
+      // the backend attaches to those events, or a plain sentinel string.
+      if (!srcIp && !dstIp && dstPort == null) {
+        return (d.reason as string | undefined) ?? "Network anomaly detected";
+      }
+      return `${d.attack_type ?? "Attack"} from ${srcIp ?? "unknown"} → port ${dstPort ?? "?"}`;
+    }
     case "system_anomaly":
       return `System anomaly — CPU ${d.cpu ?? "?"}% MEM ${d.memory ?? "?"}%`;
     case "fusion_alert":
@@ -111,6 +125,16 @@ function buildDescription(event: TimelineEvent): string {
       return `User: ${d.username ?? d.user ?? "unknown"} — score ${d.score != null ? `${Math.round((d.score as number) * 100)}%` : "?"}`;
     case "response_action":
       return `Response: ${d.action ?? "action"} → ${d.target ?? "target"}`;
+    case "endpoint_log": {
+      const net = (d.network ?? {}) as Record<string, unknown>;
+      const mal = (d.malware ?? {}) as Record<string, unknown>;
+      const susPorts = (net.suspicious_ports as unknown[]) ?? [];
+      const susProcs = (mal.suspicious as unknown[]) ?? [];
+      const parts: string[] = [];
+      if (susPorts.length) parts.push(`suspicious ports: ${susPorts.join(", ")}`);
+      if (susProcs.length) parts.push(`${susProcs.length} suspicious process(es)`);
+      return parts.length ? `Endpoint telemetry — ${parts.join("; ")}` : "Endpoint telemetry snapshot";
+    }
     default:
       return JSON.stringify(d).slice(0, 80);
   }
@@ -682,6 +706,26 @@ export default function ReplayTimeline({
               >
                 {buildDescription(ev)}
               </div>
+
+              {/* Reasoning — why this event matters in the attack chain */}
+              {ev.reasoning && (
+                <div
+                  title={ev.reasoning}
+                  style={{
+                    marginTop: 3,
+                    fontSize: 10,
+                    fontStyle: "italic",
+                    color: isActive ? "#64748b" : "#334155",
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                    whiteSpace: "nowrap",
+                    lineHeight: 1.4,
+                    transition: "color 0.2s",
+                  }}
+                >
+                  {ev.reasoning}
+                </div>
+              )}
 
               {/* Active step — extra detail line */}
               {isActive && (ev.data.severity != null || ev.data.prediction != null) ? (

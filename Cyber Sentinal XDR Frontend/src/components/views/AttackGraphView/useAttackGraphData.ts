@@ -191,9 +191,16 @@ function backendNodeToGraphNode(n: BackendNode): GraphNode {
 }
 
 // ── Backend → GraphEdge mapper ─────────────────────────────────────────────────
+// "connected_to" is deliberately excluded — it is the one relation name used
+// exclusively for routine baseline suspicious-port telemetry in
+// process_endpoint_telemetry() (Backend/attack_graph.py), never for a
+// confirmed attack. Classifying it as malicious polluted REPLAY ATTACK
+// chains with non-attack noise on any host with an unusual-but-benign
+// connection. Genuine detections use the actual attack_type string (e.g.
+// "PortScan", "DDoS") as the relation, or one of the names below.
 const MALICIOUS_RELATIONS = new Set([
   "triggered_alert", "triggered", "spawned",
-  "connected_to", "lateral", "exfil", "executed",
+  "lateral", "exfil", "executed",
 ]);
 
 function backendEdgeToGraphEdge(e: BackendEdge): GraphEdge {
@@ -421,6 +428,24 @@ export function useAttackGraphData(): UseAttackGraphDataReturn {
           return gn;
         });
         const graphEdges = edges.map(backendEdgeToGraphEdge);
+
+        // Assign chain numbers to malicious snapshot edges in chronological order.
+        // Without this, snapshot edges have chain === undefined and the
+        // highlightedPath filter (e.chain != null) in AttackGraphView.tsx
+        // excludes all of them — making REPLAY ATTACK do nothing on page load.
+        // Live edges from addFlow() and fusion_alert already get chain numbers;
+        // snapshot edges are the only path that was missing this assignment.
+        {
+          let _c = 0;
+          graphEdges
+            .map((e, i) => ({ i, ms: new Date(e.timestamp ?? "").getTime() || 0 }))
+            .sort((a, b) => a.ms - b.ms)
+            .forEach(({ i }) => {
+              if (graphEdges[i].malicious) {
+                graphEdges[i] = { ...graphEdges[i], chain: ++_c };
+              }
+            });
+        }
 
         shapMapRef.current = newShap;
 
@@ -696,9 +721,44 @@ export function useAttackGraphData(): UseAttackGraphDataReturn {
           nodeMap.set(bn.node_id, backendNodeToGraphNode(bn));
           extractShapFromMetadata(bn.node_id, bn.metadata ?? {}, newShap);
         }
-        for (const be of update.edges ?? []) {
-          const ge = backendEdgeToGraphEdge(be);
-          eMap.set(edgeKey(resolveId(ge.source), resolveId(ge.target), ge.type), ge);
+
+        // Assign chain numbers to newly-malicious edges in this batch, in
+        // chronological order, continuing from the highest chain number
+        // already in the graph. Without this, edges arriving via
+        // graph_update — the "authoritative backend merge" and the primary
+        // channel through which real attacks populate the graph — never get
+        // a chain and can never participate in REPLAY ATTACK highlighting.
+        // Edges that already carry a chain (re-emitted on severity escalation
+        // etc.) keep their original number rather than being re-numbered.
+        let maxChain = 0;
+        for (const e of prev.EDGES) {
+          if (typeof e.chain === "number" && e.chain > maxChain) maxChain = e.chain;
+        }
+        const incomingEdges = (update.edges ?? []).map(backendEdgeToGraphEdge);
+        const newlyMalicious = incomingEdges
+          .filter((ge) => {
+            if (!ge.malicious) return false;
+            const key = edgeKey(resolveId(ge.source), resolveId(ge.target), ge.type);
+            const existing = eMap.get(key);
+            return !existing || existing.chain == null;
+          })
+          .sort(
+            (a, b) =>
+              (new Date(a.timestamp ?? "").getTime() || 0) -
+              (new Date(b.timestamp ?? "").getTime() || 0)
+          );
+        for (const ge of newlyMalicious) {
+          maxChain += 1;
+          ge.chain = maxChain;
+        }
+
+        for (const ge of incomingEdges) {
+          const key = edgeKey(resolveId(ge.source), resolveId(ge.target), ge.type);
+          const existing = eMap.get(key);
+          if (existing && existing.chain != null && ge.chain == null) {
+            ge.chain = existing.chain;
+          }
+          eMap.set(key, ge);
         }
 
         shapMapRef.current = newShap;
@@ -806,6 +866,10 @@ export function useAttackGraphData(): UseAttackGraphDataReturn {
             });
           }
           if (epExists && !prev.EDGES.some((e) => resolveId(e.source) === ipNid && resolveId(e.target) === epNid)) {
+            // This is a genuine attack edge (IP → endpoint) and must participate
+            // in the replay chain like every other malicious edge — without a
+            // chain number it would silently never highlight during replay.
+            const chainNum = prev.EDGES.filter((e) => e.malicious && e.chain != null).length + 1;
             newEdges.push({
               id: `${ipNid}-${epNid}-attack`,
               source: ipNid,
@@ -813,6 +877,7 @@ export function useAttackGraphData(): UseAttackGraphDataReturn {
               type: "attacked",
               relation: "attacked",
               malicious: true,
+              chain: chainNum,
               timestamp: ts,
             });
           }
@@ -971,6 +1036,7 @@ export function useAttackGraphData(): UseAttackGraphDataReturn {
                     type: "attacked",
                     relation: "attacked",
                     malicious: true,
+                    chain: prev.EDGES.filter((e) => e.malicious && e.chain != null).length + 1,
                     timestamp: ts,
                   } as GraphEdge,
                 ].slice(-MAX_EDGES)
@@ -1016,18 +1082,20 @@ export function useAttackGraphData(): UseAttackGraphDataReturn {
           attack_type: "Malware",
           createdAt: nowTs,
         };
+        const edgeExists = prev.EDGES.some(
+          (e) => resolveId(e.source) === epNodeId && resolveId(e.target) === procNodeId && e.type === "spawned"
+        );
         const newEdge: GraphEdge = {
           source: epNodeId, target: procNodeId, type: "spawned",
-          malicious: true, timestamp: event.timestamp,
+          malicious: true,
+          chain: prev.EDGES.filter((e) => e.malicious && e.chain != null).length + 1,
+          timestamp: event.timestamp,
         };
 
         const nodeMap = new Map(prev.NODES.map((n) => [n.id, n]));
         nodeMap.set(epNodeId, epNode);
         nodeMap.set(procNodeId, procNode);
 
-        const edgeExists = prev.EDGES.some(
-          (e) => resolveId(e.source) === epNodeId && resolveId(e.target) === procNodeId && e.type === "spawned"
-        );
         const edges = edgeExists ? prev.EDGES : [...prev.EDGES, newEdge];
 
         const newShap: Record<string, ShapEntry[]> = { ...prev.SHAP };
@@ -1076,10 +1144,7 @@ export function useAttackGraphData(): UseAttackGraphDataReturn {
         risk: score, severity: sev, ip: "", os: "",
         createdAt: nowTs,
       };
-      const newEdge: GraphEdge = {
-        source: userNodeId, target: epNodeId, type: "authenticated_as",
-        malicious: score > 60, timestamp: event.timestamp,
-      };
+      const isMal = score > 60;
 
       setData((prev) => {
         const nodeMap = new Map(prev.NODES.map((n) => [n.id, n]));
@@ -1093,6 +1158,12 @@ export function useAttackGraphData(): UseAttackGraphDataReturn {
         const edgeExists = prev.EDGES.some(
           (e) => resolveId(e.source) === userNodeId && resolveId(e.target) === epNodeId && e.type === "authenticated_as"
         );
+        const newEdge: GraphEdge = {
+          source: userNodeId, target: epNodeId, type: "authenticated_as",
+          malicious: isMal,
+          chain: isMal ? prev.EDGES.filter((e) => e.malicious && e.chain != null).length + 1 : undefined,
+          timestamp: event.timestamp,
+        };
         const edges = edgeExists ? prev.EDGES : [...prev.EDGES, newEdge];
         return { ...prev, NODES: Array.from(nodeMap.values()), EDGES: edges };
       });

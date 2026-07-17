@@ -6,6 +6,7 @@ and correlated incident grouping.
 """
 import hashlib
 import logging
+import threading
 from datetime import datetime, timezone, timedelta
 from typing import Any
 
@@ -84,6 +85,14 @@ class AttackGraphEngine:
         # from the highest chain_seq already stored in MongoDB so replay of
         # historical edges continues to work correctly.
         self._chain_seq: int = self._load_max_chain_seq()
+        # upsert_edge() is invoked from many backend.py call sites via
+        # asyncio.to_thread(), each running in a separate thread-pool worker.
+        # A bare `self._chain_seq += 1` is not atomic in CPython (a thread
+        # switch between the load/increment/store bytecodes can hand two
+        # concurrent detections the same value), so simultaneous attacks
+        # (e.g. malware + network firing in the same burst) could corrupt
+        # replay ordering. Guard the increment with a lock.
+        self._chain_seq_lock = threading.Lock()
 
     def _load_max_chain_seq(self) -> int:
         """
@@ -104,10 +113,12 @@ class AttackGraphEngine:
         return 0
 
     def _next_chain_seq(self) -> int:
-        """Increment and return the next chain_seq value (thread-safe-enough for
-        single-process use — no cross-process coordination required)."""
-        self._chain_seq += 1
-        return self._chain_seq
+        """Increment and return the next chain_seq value. Lock-guarded — see
+        the comment on self._chain_seq_lock in __init__ for why the naive
+        += 1 is unsafe under concurrent asyncio.to_thread() callers."""
+        with self._chain_seq_lock:
+            self._chain_seq += 1
+            return self._chain_seq
 
     # ── Core upsert helpers ──────────────────────────────────────────────────
 
@@ -199,6 +210,12 @@ class AttackGraphEngine:
                 {"edge_id": edge_id},
                 {"$set": update_fields},
             )
+            # Merge the just-written fields before returning — without this,
+            # callers (which build the graph_update Socket.IO payload from
+            # this return value) would emit the stale pre-update edge, so a
+            # severity/attack_type escalation on a repeat event would never
+            # actually reach the frontend even though MongoDB had it correctly.
+            existing.update(update_fields)
             return existing
         chain = self._next_chain_seq()
         doc = {
@@ -716,7 +733,6 @@ class AttackGraphEngine:
         """Returns node + edge events sorted by timestamp for replay."""
         if self._db is None:
             return []
-        cutoff = datetime.now(timezone.utc) - timedelta(hours=hours)
 
         def _serialize(doc):
             doc = {k: v for k, v in doc.items() if k != "_id"}
@@ -725,13 +741,18 @@ class AttackGraphEngine:
                     doc[key] = doc[key].isoformat()
             return doc
 
-        events = []
-        for n in self._db["attack_graph_nodes"].find({"timestamp": {"$gte": cutoff}}).sort("timestamp", 1):
-            events.append({"kind": "node", "timestamp": _serialize(n).get("timestamp"), "data": _serialize(n)})
-        for e in self._db["attack_graph_edges"].find({"timestamp": {"$gte": cutoff}}).sort("timestamp", 1):
-            events.append({"kind": "edge", "timestamp": _serialize(e).get("timestamp"), "data": _serialize(e)})
-        events.sort(key=lambda x: x.get("timestamp") or "")
-        return events
+        try:
+            cutoff = datetime.now(timezone.utc) - timedelta(hours=hours)
+            events = []
+            for n in self._db["attack_graph_nodes"].find({"timestamp": {"$gte": cutoff}}).sort("timestamp", 1):
+                events.append({"kind": "node", "timestamp": _serialize(n).get("timestamp"), "data": _serialize(n)})
+            for e in self._db["attack_graph_edges"].find({"timestamp": {"$gte": cutoff}}).sort("timestamp", 1):
+                events.append({"kind": "edge", "timestamp": _serialize(e).get("timestamp"), "data": _serialize(e)})
+            events.sort(key=lambda x: x.get("timestamp") or "")
+            return events
+        except Exception as exc:
+            logger.warning("[AttackGraphEngine] get_timeline failed: %s", exc)
+            return []
 
     def get_incidents(self, hours: int = 48, limit: int = 50) -> list:
         """Return incidents updated within the last *hours* hours, newest-first."""

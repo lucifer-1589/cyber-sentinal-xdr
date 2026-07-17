@@ -55,6 +55,7 @@ import fusion_engine as _fe
 from response_engine import generate_response_plan
 from report_generator import generate_incident_report
 from attack_graph import AttackGraphEngine
+from network_interface import detect_active_interface, FALLBACK_CAPTURE_GUID_PATH
 
 # Winlogbeat lifecycle manager — auto-start/stop tied to monitoring lifecycle.
 # Gracefully degrades if the module or Winlogbeat itself is not installed.
@@ -581,10 +582,13 @@ async def _sysmon_ps_loop() -> None:
         except Exception as exc:
             logger.debug(f"Sysmon PS forwarder: loop error: {exc}")
 
-_SURICATA_CMD = [
+# Base Suricata command — the -i (capture interface) argument is added
+# dynamically in _start_capture_processes() via detect_active_interface() so
+# the live adapter is re-detected on every /start-monitoring call rather than
+# using a stale hardcoded GUID that breaks when the operator switches NICs.
+_SURICATA_CMD_BASE = [
     r"C:\Program Files\Suricata\suricata.exe",
     "-c", r"C:\Program Files\Suricata\suricata.yaml",
-    "-i", r"\Device\NPF_{B5A75558-6CB6-473B-B521-5B390F7ADE47}",
     "-l", r"C:\SuricataLogs",
 ]
 _WINLOGBEAT_CMD = [
@@ -602,7 +606,27 @@ def _start_capture_processes() -> dict:
     _wb_log = _WINLOGBEAT_DIR / "logs" / "winlogbeat_stderr.log"
     _wb_log.parent.mkdir(parents=True, exist_ok=True)
 
-    _procs_to_start = [("suricata", _SURICATA_CMD, "_suricata_proc", None)]
+    # Build Suricata command with the live-detected capture interface.
+    # Re-detected on every /start-monitoring call so a NIC change or
+    # Wi-Fi <-> Ethernet switch is picked up without a backend restart.
+    _live_iface = detect_active_interface(_get_local_ip())
+    _cap_path = _live_iface.get("capture_guid_path") or FALLBACK_CAPTURE_GUID_PATH
+    if not _live_iface.get("capture_guid_path"):
+        logger.warning(
+            "[START-MONITORING] GUID not resolved for adapter %r — falling back to %s. "
+            "Install/repair Npcap or fix adapter permissions.",
+            _live_iface.get("friendly_name"),
+            _cap_path,
+        )
+    else:
+        logger.info(
+            "[START-MONITORING] Suricata capture interface: %r -> %s",
+            _live_iface.get("friendly_name"),
+            _cap_path,
+        )
+    _suricata_cmd = _SURICATA_CMD_BASE + ["-i", _cap_path]
+
+    _procs_to_start = [("suricata", _suricata_cmd, "_suricata_proc", None)]
     if settings.start_winlogbeat:
         _procs_to_start.append(("winlogbeat", _WINLOGBEAT_CMD, "_winlogbeat_proc", str(_WINLOGBEAT_DIR)))
 
@@ -733,6 +757,20 @@ def _get_local_ip() -> str:
         return "127.0.0.1"
 
 _local_ip = _get_local_ip()
+
+# Detect the active network interface at startup.  Stored at module level so
+# unisolate_host can reference the pre-isolation adapter name even when the NIC
+# is already down (at which point a fresh detect_active_interface() call would
+# fail to match by IP).  Suricata capture uses a fresh call inside
+# _start_capture_processes() for live accuracy on every /start-monitoring.
+_active_iface: dict = detect_active_interface(_local_ip)
+logger.info(
+    "[STARTUP] Detected active network interface: %s (ip=%s, capture=%s)",
+    _active_iface["friendly_name"],
+    _active_iface["ip"],
+    _active_iface.get("capture_guid_path") or "not resolved",
+)
+
 _CORS_ORIGINS: list[str] = list({
     "http://localhost:3000",
     "http://127.0.0.1:3000",
@@ -1951,6 +1989,14 @@ async def health():
         "malware_watcher": _malware_scan_task is not None and not _malware_scan_task.done(),
         "correlation_engine": True,
         "fusion_engine_v2": True,
+        # Active network interface — detected at startup; reflects which adapter
+        # the server was using when it last started (Suricata uses a fresh live
+        # detection on each /start-monitoring call).
+        "network_interface": {
+            "name":          _active_iface.get("friendly_name"),
+            "ip":            _active_iface.get("ip"),
+            "capture_ready": bool(_active_iface.get("capture_guid_path")),
+        },
         "endpoint_api": {
             "ingest":       "POST /endpoint/ingest",
             "commands":     "GET  /endpoint/commands/{endpoint_id}",
@@ -2531,6 +2577,8 @@ async def fusion_endpoint(payload: FusionPayload):
                 severity=result.severity,
                 attack_type=result.attack_type or "Fusion Injection",
                 fusion=result,
+                ts=ts,
+                shap_fusion=shap_fusion,
             )
     return result.to_dict()
 
@@ -2547,6 +2595,53 @@ class DemoInjectPayload(BaseModel):
     endpoint_id:    Optional[str] = None   # real UUID from endpoint_registry; overrides host for fuse()
 
 
+async def _resolve_real_endpoint_identity() -> Optional[dict]:
+    """
+    Query endpoint_registry for the most-recently-seen real (non-phantom)
+    registered endpoint.
+
+    Excludes 'server_host' and any entry whose hostname starts with 'DEMO-'
+    (case-insensitive) — these are synthetic test identities, not real
+    monitored hosts.
+
+    Returns a dict with keys 'hostname', 'ip_address', 'endpoint_id' on
+    success, or None if the database is unavailable or no real endpoint has
+    ever registered.
+
+    Shared by /demo/inject and /endpoint/ingest so both call sites use
+    identical resolution logic instead of duplicating it.
+    """
+    if not MONGO_OK or _db is None:
+        return None
+    try:
+        _not_phantom: dict = {
+            "endpoint_id": {"$ne": "server_host"},
+            "hostname": {"$not": {"$regex": "^DEMO-", "$options": "i"}},
+        }
+
+        def _query():
+            return (
+                _db["endpoint_registry"].find_one(
+                    {**_not_phantom, "status": "online"},
+                    {"_id": 0}, sort=[("last_seen", DESCENDING)],
+                )
+                or _db["endpoint_registry"].find_one(
+                    _not_phantom, {"_id": 0}, sort=[("last_seen", DESCENDING)],
+                )
+            )
+
+        _ep = await asyncio.to_thread(_query)
+        if _ep:
+            return {
+                "hostname":    _ep.get("hostname", ""),
+                "ip_address":  _ep.get("ip_address", ""),
+                "endpoint_id": _ep.get("endpoint_id", ""),
+            }
+    except Exception as _err:
+        logger.debug("[resolve_real_endpoint] registry lookup failed: %s", _err)
+    return None
+
+
 @app.post("/demo/inject", dependencies=[Depends(_require_key)])
 async def demo_inject(payload: DemoInjectPayload):
     """
@@ -2556,6 +2651,39 @@ async def demo_inject(payload: DemoInjectPayload):
     """
     if not _fusion_agent:
         raise HTTPException(503, "FusionEngineAgent not initialised")
+
+    # Always attribute the injected alert to a REAL registered endpoint —
+    # never a caller-supplied placeholder/demo hostname (e.g. "DEMO-RANSOMWARE-
+    # HOST"). This keeps the Alert Stream, Attack Graph, and Investigation page
+    # showing genuine endpoint identity even for synthetic/test-injected
+    # attacks. Mirrors config.py's get_real_endpoint() helper used by the
+    # attack_*.py demo scripts, but resolved server-side so it applies no
+    # matter how /demo/inject is called (script, curl, Postman, etc.).
+    # Delegate to the shared helper so /demo/inject and /endpoint/ingest use
+    # identical phantom-resolution logic (no duplication).
+    _real = await _resolve_real_endpoint_identity()
+    _real_hostname = _real.get("hostname") if _real else None
+    _real_ip       = _real.get("ip_address") if _real else None
+    _real_ep_id    = _real.get("endpoint_id") if _real else None
+
+    if _real_hostname and _real_ep_id:
+        # Overwrite the payload in place so every existing line below (which
+        # already correctly reads payload.hostname / payload.src_ip / ep_id)
+        # transparently uses the real endpoint's identity.
+        payload.hostname    = _real_hostname
+        payload.host        = _real_hostname
+        payload.src_ip      = _real_ip or payload.src_ip
+        payload.endpoint_id = _real_ep_id
+    else:
+        # No real endpoint registered yet (fresh install / no agent running) —
+        # fall back to the backend server's own identity rather than a fake
+        # demo placeholder, consistent with how the rest of the system treats
+        # "server_host" as the canonical local identity.
+        payload.hostname    = socket.gethostname()
+        payload.host        = "server_host"
+        payload.src_ip      = _local_ip
+        payload.endpoint_id = "server_host"
+        logger.info("[demo/inject] no real endpoint registered — attributing to server_host")
 
     ep_id = payload.endpoint_id or payload.host
     fusion = _fusion_agent.fuse(
@@ -2723,10 +2851,12 @@ async def demo_inject(payload: DemoInjectPayload):
     # Generate response plan so the Respond button appears in AlertsTable
     if fusion.severity in ("HIGH", "CRITICAL"):
         await _maybe_generate_network_response_plan(
-            endpoint_id=payload.host,
+            endpoint_id=ep_id,
             severity=fusion.severity,
             attack_type=payload.attack_type,
             fusion=fusion,
+            ts=ts,
+            shap_fusion=shap_fusion,
         )
 
     logger.info(
@@ -3369,6 +3499,12 @@ async def _monitoring_loop():
     global _cycle_count, _zero_flow_cycles
     logger.info("Network monitoring loop started")
     while True:
+        # --- Network detection (narrowed try/except) ---------------------------
+        # Only the detect + process steps are wrapped.  The cycle-counter
+        # increment, periodic trim, monitoring_status emit, and sleep happen
+        # unconditionally afterwards so the "Capture Cycles" stat card on the
+        # Overview page keeps advancing and the frontend never sees a frozen
+        # heartbeat — even when Suricata is not running or eve.json is absent.
         try:
             if _network_agent:
                 result = await asyncio.to_thread(_network_agent.detect)
@@ -3395,16 +3531,22 @@ async def _monitoring_loop():
                         logger.info("[NETWORK] Flow capture resumed after %d idle cycles.", _zero_flow_cycles)
                     _zero_flow_cycles = 0
                 await _process_network_result(result)
-            _cycle_count += 1
-            if _cycle_count % 100 == 0:
-                await asyncio.to_thread(_periodic_trim)
         except asyncio.CancelledError:
             logger.info("Monitoring loop cancelled")
             raise
         except Exception as e:
             logger.error(f"[network_monitor] loop iteration failed: {e}", exc_info=True)
-            await asyncio.sleep(5)
-            continue
+            # Fall through — do NOT continue/skip the counter + emit below.
+        # ----------------------------------------------------------------------
+
+        # Always advance the cycle counter and emit the heartbeat status event
+        # regardless of whether network detection succeeded or failed.
+        _cycle_count += 1
+        if _cycle_count % 100 == 0:
+            try:
+                await asyncio.to_thread(_periodic_trim)
+            except Exception as _trim_err:
+                logger.debug("[monitoring] _periodic_trim error: %s", _trim_err)
         import os as _os
         _eve = r"C:\SuricataLogs\eve.json"
         await sio.emit("monitoring_status", {
@@ -3678,7 +3820,10 @@ async def _handle_user_result(result: dict):
             user_score=user_score,
             system_score=_scores["system"],
             malware_score=_scores["malware"],
-            endpoint_id=row.get("user", "global"),
+            # Always "server_host" for server-side Winlogbeat user monitoring.
+            # row["user"] is a username string, not an endpoint_registry UUID;
+            # using it as endpoint_id routes SOAR commands to a non-existent agent.
+            endpoint_id="server_host",
         ) if (_fusion_agent and is_anomaly) else None
         if fusion:
             logger.info(
@@ -3906,6 +4051,7 @@ async def _handle_system_result(result: dict):
         _save("alerts", event)
         fusion_saved = True
         await sio.emit("system_anomaly", _strip_mongo(event))
+        fe_event: dict = {}
         try:
             _behavioral_type = result.get("behavioral_attack_type", "")
             _use_behavioral = (
@@ -3929,6 +4075,24 @@ async def _handle_system_result(result: dict):
             await _emit_soc_alert_if_correlated(fe_out, ts)
         except Exception as _fe_exc:
             logger.debug(f"fusion_engine.ingest_event (system) skipped: {_fe_exc}")
+
+        # Standalone system-anomaly incident ingestion — mirrors the sysmon
+        # pattern further below ("always record even when no fusion alert
+        # fires"). Without this, a system-only detection could never appear
+        # in the INCIDENTS panel: system's fusion weight (0.15) makes the
+        # fusion HIGH threshold (0.70) mathematically unreachable from
+        # system_score alone, so the fusion-gated
+        # ingest_to_incident("fusion", ...) call further below never fires
+        # for a system-only event with no corroborating source.
+        if _graph_engine:
+            asyncio.create_task(asyncio.to_thread(
+                _graph_engine.ingest_to_incident, "system", {
+                    **result,
+                    "endpoint_id": "server_host",
+                    "severity": severity,
+                    "attack_type": fe_event.get("prediction") or f"System Anomaly ({severity})",
+                }
+            ))
     else:
         # Always emit all results so the score gauge stays live on the dashboard
         await sio.emit("system_anomaly", _strip_mongo(event))
@@ -3957,6 +4121,9 @@ async def _handle_system_result(result: dict):
                 await _emit_graph_update(g_nodes, g_edges)
             except Exception as _ge:
                 logger.debug(f"[GRAPH] fusion_alert (system) hook error: {_ge}")
+            asyncio.create_task(asyncio.to_thread(
+                _graph_engine.ingest_to_incident, "fusion", _sys_fusion_payload
+            ))
 
 
 async def _handle_sysmon_result(result: dict):
@@ -4471,12 +4638,15 @@ async def _emit_soc_alert_if_correlated(fe_out: dict, ts: str) -> None:
     # ---------------------------------------------------------------------------
     if severity in ("HIGH", "CRITICAL"):
         try:
-            _involved_hosts = correlation.get("involved_hosts", [])
-            # Prefer explicit endpoint_id passed via fe_out over hostname
-            _ep_id = (
-                fe_out.get("endpoint_id")
-                or (_involved_hosts[0] if _involved_hosts else "server_host")
-            )
+            # Prefer explicit endpoint_id from fe_out (set for system, sysmon, and
+            # endpoint-telemetry paths).  Do NOT fall back to involved_hosts[0]:
+            # that list is built from the event "host" field, which is always a raw
+            # IP address (network events), a username (user events), or a literal
+            # like "server_host"/"local" — never a real endpoint_registry UUID.
+            # Using it as endpoint_id routes response plans and SOAR commands to a
+            # non-existent endpoint_id, causing empty Investigation panels and
+            # SOAR commands permanently stuck "pending".
+            _ep_id = fe_out.get("endpoint_id") or "server_host"
             # Cooldown: skip if a plan was generated for this endpoint < 120 s ago
             import time as _time
             _now_mono = _time.monotonic()
@@ -4781,14 +4951,23 @@ async def _maybe_emit_malware_fusion_alert(
     # ── 3. response plan ─────────────────────────────────────────────────────
     # Reuse the network response plan generator — it has the same cooldown guard
     # (_last_rp_ts keyed by endpoint_id) and saves + emits response_required.
-    _mal_ep_key = f"malware:{host}"
+    #
+    # Normalize host → endpoint_id for SOAR routing.  Server-side malware scans
+    # (file watcher, /predict/malware, /scan/malware) pass "local", "unknown", or
+    # the default ScanMalwarePayload.host value here — none of which correspond to
+    # a real endpoint_registry UUID.  Using them as endpoint_id causes
+    # _auto_execute_server_plan to treat the plan as a REMOTE endpoint (is_server=False)
+    # and queue SOAR commands as "pending" for an agent that never exists.
+    # Server-side scans must always execute locally as "server_host".
+    _mal_ep_id = host if host not in ("unknown", "local", "") else "server_host"
+    _mal_ep_key = f"malware:{_mal_ep_id}"
     _now_rp = _time.monotonic()
     if _now_rp - _last_rp_ts.get(_mal_ep_key, 0.0) >= _RP_COOLDOWN:
         _last_rp_ts[_mal_ep_key] = _now_rp
         try:
             shap_list = shap_fusion.get("top_features", []) if isinstance(shap_fusion, dict) else []
             _plan = generate_response_plan({
-                "endpoint_id":          host,
+                "endpoint_id":          _mal_ep_id,
                 "severity":             fusion.severity,
                 "attack_type":          attack_type,
                 "contributing_signals": ["malware"],
@@ -5063,8 +5242,18 @@ async def _auto_execute_server_plan(plan: dict) -> None:
     # ------------------------------------------------------------------ #
     if is_server:
         for cmd_oid, act, target, is_adv in cmd_records:
-            if is_adv or cmd_oid is None:
+            if is_adv:
                 continue
+            # Execute even when cmd_oid is None (MongoDB insert failed / unavailable).
+            # Double-execution by _server_soar_loop is not a risk: that loop polls for
+            # status="pending", but we insert as "sent"; if the insert failed nothing
+            # was written, so _server_soar_loop has nothing to find.
+            if cmd_oid is None:
+                logger.warning(
+                    "[AUTO-SOAR] MongoDB insert unavailable for action=%s — "
+                    "executing locally without DB record (result will not be persisted)",
+                    act,
+                )
 
             try:
                 success, message = await _server_soar_executor(act, target, {})
@@ -5079,7 +5268,7 @@ async def _auto_execute_server_plan(plan: dict) -> None:
                 logger.warning("[AUTO-SOAR] %s raised: %s", act, _exc)
 
             _exec_ts = _now()
-            if MONGO_OK and _db is not None:
+            if cmd_oid is not None and MONGO_OK and _db is not None:
                 try:
                     await asyncio.to_thread(
                         lambda _oid=cmd_oid, _s=final_status, _m=message, _ts=_exec_ts: (
@@ -5834,9 +6023,18 @@ async def _server_soar_executor(action: str, target: str, parameters: dict) -> t
             # 4. Common Windows default names as last resort
             _cfg_iface = parameters.get("interface", "") or settings.soar_isolate_interface or ""
             _ifaces_to_try: list[str] = []
-            if _cfg_iface:
+            # Priority 1 — live auto-detect (NIC is still up when isolating; most accurate)
+            try:
+                _live_iso = detect_active_interface(_get_local_ip())
+                _live_iso_name = _live_iso.get("friendly_name", "")
+                if _live_iso_name and _live_iso_name not in _ifaces_to_try:
+                    _ifaces_to_try.append(_live_iso_name)
+            except Exception:
+                pass
+            # Priority 2 — explicit operator override via XDR_ISOLATE_INTERFACE env var
+            if _cfg_iface and _cfg_iface not in _ifaces_to_try:
                 _ifaces_to_try.append(_cfg_iface)
-            # Auto-detect via psutil
+            # Priority 3 — all UP non-loopback adapters from psutil
             try:
                 import psutil as _psutil_iface
                 _stats = _psutil_iface.net_if_stats()
@@ -5846,7 +6044,7 @@ async def _server_soar_executor(action: str, target: str, parameters: dict) -> t
                             _ifaces_to_try.append(_iname)
             except Exception:
                 pass
-            # Append common fallback names (avoid duplicates)
+            # Priority 4 — common Windows interface names as last resort
             for _fb in ("Ethernet", "Wi-Fi", "Wireless Network Connection", "Local Area Connection"):
                 if _fb not in _ifaces_to_try:
                     _ifaces_to_try.append(_fb)
@@ -5901,11 +6099,21 @@ async def _server_soar_executor(action: str, target: str, parameters: dict) -> t
 
         elif action == "unisolate_host":
             flag_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "isolation_flag.txt")
-            # Build the same ordered interface list as isolate_host
+            # Build the ordered interface list for re-enabling the isolated NIC.
+            # NOTE: the NIC being re-enabled is currently DOWN so the usual
+            # detect_active_interface() IP-match will fail.  Use the adapter
+            # that was active at server startup (_active_iface, captured before
+            # any isolation) as the first and most reliable candidate instead.
             _cfg_iface_u = parameters.get("interface", "") or settings.soar_isolate_interface or ""
             _ifaces_to_try_u: list[str] = []
-            if _cfg_iface_u:
+            # Priority 1 — adapter detected at server startup (pre-isolation, reliable)
+            _startup_iface_u = _active_iface.get("friendly_name", "") if _active_iface else ""
+            if _startup_iface_u and _startup_iface_u not in _ifaces_to_try_u:
+                _ifaces_to_try_u.append(_startup_iface_u)
+            # Priority 2 — explicit operator override via XDR_ISOLATE_INTERFACE env var
+            if _cfg_iface_u and _cfg_iface_u not in _ifaces_to_try_u:
                 _ifaces_to_try_u.append(_cfg_iface_u)
+            # Priority 3 — ALL non-loopback adapters (including DOWN — isolated NIC is down)
             try:
                 import psutil as _psutil_iface_u
                 _stats_u = _psutil_iface_u.net_if_stats()
@@ -6260,8 +6468,44 @@ async def endpoint_ingest(payload: EndpointTelemetry):
     ep = payload.endpoint
     now_mono = time.monotonic()
 
+    # --- Phantom-hostname guard ------------------------------------------------
+    # If the caller supplied a placeholder/demo hostname (e.g. "DEMO-RANSOMWARE-
+    # HOST") directly to /endpoint/ingest, resolve it to the real registered
+    # endpoint identity BEFORE any rate-limiting, registry writes, or Socket.IO
+    # emits happen.  This mirrors the identical fix already applied to /demo/inject
+    # (2026-07-10) and ensures phantom hostnames never surface in the Alert Stream,
+    # endpoint_logs, or Endpoint Alerts table regardless of how the request was
+    # crafted (script, Postman, curl, hand-typed JSON).
+    _is_phantom = bool(
+        re.match(r"^DEMO-", ep.hostname, re.IGNORECASE)
+        or re.match(r"^DEMO-", ep.endpoint_id, re.IGNORECASE)
+    )
+    if _is_phantom:
+        _real_id = await _resolve_real_endpoint_identity()
+        if _real_id and _real_id.get("endpoint_id"):
+            logger.info(
+                "[endpoint/ingest] Phantom hostname %r → real endpoint %r (%s)",
+                ep.hostname, _real_id["hostname"], _real_id["endpoint_id"],
+            )
+            ep.hostname    = _real_id["hostname"]
+            ep.ip_address  = _real_id["ip_address"]
+            ep.endpoint_id = _real_id["endpoint_id"]
+        else:
+            # No real endpoint registered yet — fall back to server_host identity,
+            # consistent with how the rest of the system treats "server_host" as
+            # the canonical local identity when no agent has connected.
+            logger.info(
+                "[endpoint/ingest] Phantom hostname %r and no real endpoint found "
+                "— attributing to server_host",
+                ep.hostname,
+            )
+            ep.hostname    = socket.gethostname()
+            ep.ip_address  = _local_ip
+            ep.endpoint_id = "server_host"
+    # --------------------------------------------------------------------------
+
     logger.debug(
-        f"[endpoint/ingest] endpoint_id={payload.endpoint.endpoint_id} "
+        f"[endpoint/ingest] endpoint_id={ep.endpoint_id} "
         f"network_keys={len(payload.network)} system_keys={len(payload.system)} "
         f"user_keys={len(payload.user)} malware_keys={len(payload.malware)}"
     )
@@ -6271,6 +6515,9 @@ async def endpoint_ingest(payload: EndpointTelemetry):
     logger.debug(f"Ingest payload keys: {list(_payload_dict.keys()) if isinstance(_payload_dict, dict) else type(_payload_dict)}")
 
     # --- Rate limit: 1 ingest per 2 s per endpoint_id ---
+    # Keyed on ep.endpoint_id (which has already been resolved above if it was
+    # a phantom) so demo bursts and the real agent never interfere with each
+    # other's rate-limit bucket.
     last_seen_mono = _endpoint_ingest_rate.get(ep.endpoint_id, 0.0)
     if now_mono - last_seen_mono < _ENDPOINT_INGEST_RATE_LIMIT_SECONDS:
         raise HTTPException(
@@ -6931,6 +7178,89 @@ async def endpoint_command_ack(payload: EndpointCommandAck):
                         except Exception as _cae:
                             logger.debug("[RESPONSE] audit_log (contained) write failed: %s", _cae)
                     asyncio.create_task(_write_contained_audit())
+
+                    # Bug-1 fix: regenerate the incident-report PDF now that all
+                    # remote-endpoint commands have reached a terminal status.
+                    # The initial PDF was generated immediately after queuing and
+                    # captured every command as "pending"; now we overwrite it with
+                    # final completed/failed statuses.
+                    # Only do this when an incident_reports doc already exists for
+                    # the plan (i.e. an auto-generated report was created earlier).
+                    async def _maybe_regen_pdf(
+                        _pid=_linked_plan_id,
+                    ) -> None:
+                        try:
+                            # Check whether an auto-generated report exists
+                            _ir_doc = await asyncio.to_thread(
+                                lambda: _db["incident_reports"].find_one(
+                                    {"plan_id": _pid},
+                                    {"_id": 0},
+                                    sort=[("_id", DESCENDING)],
+                                )
+                            )
+                            if _ir_doc is None:
+                                return  # no prior report — nothing to regenerate
+
+                            _reuse_incident_id = _ir_doc["incident_id"]
+
+                            # Re-fetch plan and final command statuses
+                            _fresh_plan = await asyncio.to_thread(
+                                lambda: _db["response_plans"].find_one(
+                                    {"plan_id": _pid}, {"_id": 0}
+                                )
+                            )
+                            if _fresh_plan is None:
+                                return
+
+                            _fresh_cmds = await asyncio.to_thread(
+                                lambda: list(
+                                    _db["endpoint_commands"]
+                                    .find({"plan_id": _pid}, {"_id": 0})
+                                    .sort("created_at", DESCENDING)
+                                    .limit(50)
+                                )
+                            )
+
+                            _ep_id = _fresh_plan.get("endpoint_id", "unknown")
+                            _alert_doc = {
+                                "incident_id":      _reuse_incident_id,
+                                "endpoint_id":      _ep_id,
+                                "attack_type":      _fresh_plan.get("attack_type", "Unknown"),
+                                "severity":         _fresh_plan.get("severity", "HIGH"),
+                                "threat_score":     _fresh_plan.get("threat_score", 0.0),
+                                "shap_explanation": _fresh_plan.get("shap_explanation", []),
+                                "src_ip":           _fresh_plan.get("src_ip", ""),
+                                "timestamp":        _now(),
+                            }
+                            _ep_info = {"hostname": _ep_id, "ip_address": "N/A"}
+
+                            new_pdf_path = await asyncio.to_thread(
+                                generate_incident_report,
+                                _reuse_incident_id,
+                                _alert_doc,
+                                _fresh_plan,
+                                _fresh_cmds,
+                                "Auto-Response System",
+                                _ep_info,
+                                "system",
+                            )
+                            if new_pdf_path:
+                                logger.info(
+                                    "[RESPONSE] Regenerated PDF for incident %s after plan %s → %s",
+                                    _reuse_incident_id, _pid, new_plan_status,
+                                )
+                                await sio.emit("report_generated", {
+                                    "incident_id": _reuse_incident_id,
+                                    "auto":        True,
+                                    "regenerated": True,
+                                })
+                        except Exception as _regen_err:
+                            logger.warning(
+                                "[RESPONSE] PDF regeneration after plan completion failed: %s",
+                                _regen_err,
+                            )
+
+                    asyncio.create_task(_maybe_regen_pdf())
         except Exception as _plan_ack_err:
             logger.debug(f"[RESPONSE] plan lifecycle update on ack failed: {_plan_ack_err}")
 
@@ -7058,7 +7388,7 @@ async def endpoint_list(
     Query params (all optional, backward-compatible):
       status — filter by computed status: online | offline | isolated
                Note: 'isolated' is stored in the registry; online/offline are
-               computed from last_seen heartbeat timestamp (>30 s = offline).
+               computed from last_seen heartbeat timestamp (>15 s = offline).
       search — case-insensitive substring match on hostname or ip_address
     """
     if not MONGO_OK or _db is None:
@@ -7625,7 +7955,7 @@ async def create_incident_report(
 ):
     """
     Generate a PDF incident report for a specific response plan.
-    Admin role required when using JWT auth.
+    Admin or analyst role required when using JWT auth.
 
     Request body:
         {
@@ -7634,7 +7964,16 @@ async def create_incident_report(
           "incident_id": str  (optional — auto-generated if absent)
         }
     """
-    _require_admin_role_if_jwt(request, credentials)
+    # Bug-4 fix: RBAC matrix specifies PDF Reports as available to both Admin
+    # and Analyst (only Viewer is restricted to "view summary only").
+    # Replaces the previous _require_admin_role_if_jwt() call which blocked analysts.
+    if credentials != "api_key":
+        _rpt_role = _decode_jwt_role(request)
+        if _rpt_role not in ("admin", "analyst"):
+            raise HTTPException(
+                status_code=403,
+                detail="Admin or analyst role required to generate incident reports",
+            )
 
     body = await request.json()
     plan_id = str(body.get("plan_id", ""))
@@ -7828,16 +8167,39 @@ async def download_incident_report(
     if not MONGO_OK or _db is None:
         raise HTTPException(status_code=503, detail="MongoDB unavailable")
 
-    report_meta = await asyncio.to_thread(
-        lambda: _db["incident_reports"].find_one(
-            {"incident_id": incident_id}, {"_id": 0}
+    # Bug-3 fix: wrap both the MongoDB query and the filesystem check in
+    # try/except to match the hardening style applied to the other 6 endpoint
+    # handlers.  An unhandled ServerSelectionTimeoutError from pymongo becomes
+    # a bare 500 that strips CORS headers in transit, reaching the browser as a
+    # "Network Error" with no status code — the identical symptom that triggered
+    # the hardening pass on endpoint_get_commands / endpoint_list / etc.
+    try:
+        report_meta = await asyncio.to_thread(
+            lambda: _db["incident_reports"].find_one(
+                {"incident_id": incident_id}, {"_id": 0}
+            )
         )
-    )
+    except Exception as _db_err:
+        logger.warning("[REPORTS] MongoDB error fetching incident_id=%s: %s", incident_id, _db_err)
+        raise HTTPException(
+            status_code=503,
+            detail="MongoDB temporarily unavailable — please retry",
+        )
+
     if report_meta is None:
         raise HTTPException(status_code=404, detail=f"Incident report {incident_id!r} not found")
 
     pdf_path = report_meta.get("pdf_path", "")
-    if not pdf_path or not Path(pdf_path).is_file():
+    try:
+        _file_exists = bool(pdf_path) and Path(pdf_path).is_file()
+    except Exception as _fs_err:
+        logger.warning("[REPORTS] Filesystem check failed for path=%r: %s", pdf_path, _fs_err)
+        raise HTTPException(
+            status_code=500,
+            detail="Could not access report file",
+        )
+
+    if not _file_exists:
         raise HTTPException(
             status_code=404,
             detail=f"PDF file not found on disk (path: {pdf_path!r}). "
@@ -8119,7 +8481,8 @@ async def get_attack_graph_timeline(
     if _graph_engine is None:
         return {"events": []}
     hours = max(1, min(hours, 168))
-    return {"events": _graph_engine.get_timeline(hours=hours)}
+    events = await asyncio.to_thread(_graph_engine.get_timeline, hours)
+    return {"events": events}
 
 
 # ── Incident Correlation REST endpoints ──────────────────────────────────────
@@ -8129,8 +8492,15 @@ async def list_incidents(hours: int = 48, limit: int = 50):
     """List correlated incidents sorted newest-first."""
     if not _graph_engine:
         return {"incidents": [], "total": 0}
+    # Bounds-check both params — an unclamped negative/huge `hours` or a
+    # negative `limit` (pymongo treats a negative .limit() as a single-batch
+    # hint, not an error, but it's not a meaningful client intent either) is
+    # not a crash risk here since get_incidents() already try/excepts its
+    # query, but clamping keeps behaviour predictable under adversarial input.
+    hours = max(1, min(hours, 8760))   # 1 hour .. 1 year
+    limit = max(1, min(limit, 200))
     incidents = await asyncio.to_thread(
-        _graph_engine.get_incidents, hours, min(limit, 200)
+        _graph_engine.get_incidents, hours, limit
     )
     return {"incidents": incidents, "total": len(incidents)}
 
@@ -9097,6 +9467,456 @@ async def delete_case_note(
 
 
 # ---------------------------------------------------------------------------
+# Timeline reasoning helpers — shared by /replay/{id} and /replay/plan/{id}
+# ---------------------------------------------------------------------------
+
+def _safe_evt_type_label(etype: str) -> str:
+    """Human-readable label for an event_type identifier."""
+    _labels = {
+        "network_anomaly": "network anomaly",
+        "fusion_alert":    "fusion alert",
+        "malware_alert":   "malware detection",
+        "system_anomaly":  "system anomaly",
+        "user_anomaly":    "user behavior anomaly",
+        "sysmon_alert":    "Sysmon behavioral event",
+        "endpoint_log":    "endpoint telemetry",
+        "response_action": "response action",
+    }
+    return _labels.get(str(etype), str(etype).replace("_", " "))
+
+
+def _build_timeline_reasoning(timeline_docs: list) -> tuple:
+    """
+    Walk a sorted, deduplicated timeline and add a 'reasoning' string to every
+    entry explaining what the event means in the context of the attack chain.
+    Also collects significant escalation moments for use by the narrative builder.
+
+    Mutates each dict in timeline_docs in-place by adding a 'reasoning' key.
+    Returns (annotated_timeline_docs, escalation_moments) where
+    escalation_moments is a list of (ts_str, description_str) tuples.
+
+    Safe on an empty list.  Never raises.
+    """
+    _SEV_RANK: dict = {"LOW": 1, "MEDIUM": 2, "HIGH": 3, "CRITICAL": 4}
+
+    def _sev_rank(s: str) -> int:
+        return _SEV_RANK.get(str(s).upper(), 0)
+
+    def _safe(v) -> str:
+        return str(v) if v is not None else ""
+
+    def _net_intent(attack_type: str) -> str:
+        at = str(attack_type).lower()
+        if "portscan" in at or "port_scan" in at or "port scan" in at:
+            return "network reconnaissance (mapping open ports and services)"
+        if "ddos" in at or ("dos" in at and "dos" != at) or "flood" in at:
+            return "availability disruption (volumetric denial-of-service)"
+        if "c2" in at or "beacon" in at or "botnet" in at:
+            return "command-and-control communication (post-compromise C2 channel)"
+        if "brute" in at or "credential" in at:
+            return "credential attack (brute-force or password spraying)"
+        if "exfil" in at:
+            return "data exfiltration"
+        if "web" in at or "sql" in at or "injection" in at:
+            return "web application exploitation"
+        if "heartbleed" in at:
+            return "TLS memory disclosure (CVE-2014-0160)"
+        if "infiltration" in at:
+            return "network infiltration / lateral exploration"
+        if "malware" in at or "ransomware" in at:
+            return "malware deployment or execution"
+        return "network attack activity"
+
+    def _soar_purpose(action: str) -> str:
+        _p = {
+            "isolate_host":        "containment — cutting off network access to prevent lateral spread",
+            "block_ip":            "containment — blocking the attacker's source IP at the firewall",
+            "unblock_ip":          "recovery — removing the IP block after threat clearance",
+            "unisolate_host":      "recovery — re-enabling host network access after containment",
+            "kill_process":        "eradication — terminating the malicious or suspicious process",
+            "quarantine_file":     "eradication — moving the malicious file to an isolated quarantine directory",
+            "scan_filesystem":     "investigation — scanning the filesystem for additional dropped payloads",
+            "monitor_persistence": "investigation — enumerating persistence mechanisms (registry, startup, scheduled tasks)",
+            "lock_account":        "containment — locking the affected user account pending investigation",
+            "force_logout":        "containment — invalidating all active sessions for the affected account",
+            "alert_admin":         "notification — alerting the SOC administrator of a high-priority event",
+            "update_software":     "remediation — applying security updates to address the exploited vulnerability",
+            "patch_openssl":       "remediation — patching the OpenSSL library to close the disclosed vulnerability",
+            "rotate_certificates": "remediation — rotating TLS certificates potentially exposed by the attack",
+        }
+        return _p.get(str(action), "response action taken against the detected threat")
+
+    # Running context — updated as we walk chronologically
+    ctx: dict = {
+        "seen_types":  set(),   # event_type values seen so far
+        "net_atypes":  set(),   # distinct network attack_type values seen
+        "fus_sev":     None,    # highest fusion severity seen ("LOW"/"MEDIUM"/"HIGH"/"CRITICAL")
+        "fus_score":   0.0,     # highest fusion threat_score seen
+        "fus_count":   0,
+        "sources":     set(),   # model source labels encountered (network/user/system/malware)
+    }
+    escalation_moments: list = []  # list of (ts_str, description_str)
+
+    for entry in timeline_docs:
+        etype = _safe(entry.get("event_type", ""))
+        data  = entry.get("data") or {}
+        ts    = _safe(entry.get("ts", ""))
+        reasoning = ""
+
+        # ── network_anomaly ────────────────────────────────────────────────
+        if etype == "network_anomaly":
+            attack_type = _safe(
+                entry.get("attack_type") or data.get("attack_type") or data.get("type", "")
+            )
+            src_ip   = _safe(data.get("src_ip") or data.get("source_ip", ""))
+            intent   = _net_intent(attack_type)
+            at_disp  = attack_type or "Unknown Network Attack"
+            ip_part  = f" from {src_ip}" if src_ip else ""
+
+            if not ctx["seen_types"]:
+                reasoning = (
+                    f"Initial signal: {at_disp} detected{ip_part}, "
+                    f"indicating {intent}."
+                )
+            elif attack_type and attack_type in ctx["net_atypes"]:
+                reasoning = (
+                    f"Continued {at_disp} activity{ip_part}, "
+                    f"consistent with sustained {intent}."
+                )
+            else:
+                extra = (
+                    " This introduces a second distinct network attack vector into the chain."
+                    if ctx["net_atypes"] else ""
+                )
+                reasoning = f"{at_disp} detected{ip_part}, suggesting {intent}.{extra}"
+
+            if attack_type:
+                ctx["net_atypes"].add(attack_type)
+            ctx["sources"].add("network")
+
+        # ── fusion_alert ───────────────────────────────────────────────────
+        elif etype == "fusion_alert":
+            sev     = _safe(entry.get("severity") or data.get("severity", "")).upper()
+            raw_sc  = data.get("threat_score", 0.0)
+            try:
+                score = float(raw_sc) / 100 if float(raw_sc) > 1 else float(raw_sc)
+            except (TypeError, ValueError):
+                score = 0.0
+            sources  = data.get("sources") or data.get("contributing_signals") or []
+            at_disp  = _safe(entry.get("attack_type") or data.get("attack_type", "Unknown"))
+
+            is_esc  = False
+            if ctx["fus_sev"] is None:
+                if len(ctx["sources"]) >= 2:
+                    desc = (
+                        f"Fusion engine consolidated signals from "
+                        f"{', '.join(sorted(ctx['sources']))} and raised threat "
+                        f"level to {sev} ({score:.0%} confidence) for {at_disp}."
+                    )
+                    is_esc = True
+                else:
+                    desc = (
+                        f"Fusion engine produced the first consolidated threat score "
+                        f"({score:.0%}) at {sev} severity for {at_disp}."
+                    )
+                reasoning = desc
+            elif _sev_rank(sev) > _sev_rank(ctx["fus_sev"]):
+                new_srcs = {_safe(s) for s in sources} - ctx["sources"]
+                if new_srcs:
+                    desc = (
+                        f"Escalated from {ctx['fus_sev']} to {sev}: "
+                        f"{at_disp} now corroborated by "
+                        f"{', '.join(sorted(new_srcs))} "
+                        f"in addition to earlier signals ({score:.0%} confidence)."
+                    )
+                else:
+                    desc = (
+                        f"Escalated from {ctx['fus_sev']} to {sev} "
+                        f"({score:.0%} confidence) as {at_disp} evidence strengthened."
+                    )
+                reasoning = desc
+                is_esc = True
+            else:
+                reasoning = (
+                    f"Sustained {sev} threat assessment ({score:.0%} confidence) "
+                    f"for {at_disp}. "
+                    f"Threat level remains at {ctx['fus_sev']} or higher."
+                )
+
+            if is_esc:
+                escalation_moments.append((ts, reasoning))
+
+            if sev and (ctx["fus_sev"] is None or _sev_rank(sev) > _sev_rank(ctx["fus_sev"])):
+                ctx["fus_sev"] = sev
+            if score > ctx["fus_score"]:
+                ctx["fus_score"] = score
+            ctx["fus_count"] += 1
+            for s in sources:
+                ctx["sources"].add(_safe(s))
+
+        # ── malware_alert ──────────────────────────────────────────────────
+        elif etype == "malware_alert":
+            label  = _safe(data.get("label") or data.get("verdict", "")).lower()
+            fp     = _safe(data.get("file_path") or data.get("file", ""))
+            fname  = fp.replace("\\", "/").rsplit("/", 1)[-1] if fp else ""
+            conf_r = data.get("confidence") or data.get("score")
+            conf_s = f" ({float(conf_r):.0%} confidence)" if conf_r is not None else ""
+            fn_s   = f" — {fname}" if fname else ""
+
+            if label in ("malicious", "malware", "confirmed"):
+                reasoning = (
+                    f"Confirmed malicious file detected{fn_s}{conf_s}. "
+                    f"A real payload artifact is present on disk, "
+                    f"materially raising overall attack confidence."
+                )
+                escalation_moments.append((
+                    ts,
+                    f"Confirmed malicious file {'(' + fname + ') ' if fname else ''}"
+                    f"detected — physical payload evidence on disk.",
+                ))
+            elif label == "suspicious":
+                reasoning = (
+                    f"Suspicious file flagged{fn_s}{conf_s}. "
+                    f"Heuristic indicators triggered; awaiting further model confirmation."
+                )
+            else:
+                ld = label or "unknown verdict"
+                reasoning = f"Malware scan result: {ld}{fn_s}{conf_s}."
+            ctx["sources"].add("malware")
+
+        # ── system_anomaly ─────────────────────────────────────────────────
+        elif etype == "system_anomaly":
+            beh_atk  = _safe(data.get("behavioral_attack_type", ""))
+            beh_fire = bool(data.get("behavioral_is_anomaly"))
+            cpu      = data.get("cpu_percent") or data.get("cpu")
+            mem      = data.get("memory_percent") or data.get("memory")
+            sc_r     = data.get("score") or data.get("anomaly_score")
+            sc_s     = f" (anomaly score {float(sc_r):.2f})" if sc_r is not None else ""
+            genuine  = bool(data.get("is_genuinely_anomalous"))
+
+            if beh_fire and beh_atk:
+                reasoning = (
+                    f"DETECTOR1 behavioral analysis identified {beh_atk} "
+                    f"process-trace pattern{sc_s}. "
+                    f"This is a confirmed behavioral anomaly — not a borderline resource spike."
+                )
+                if "system" not in ctx["sources"]:
+                    escalation_moments.append((
+                        ts,
+                        f"Behavioral detector (DETECTOR1) confirmed {beh_atk} "
+                        f"— system-level attack trace verified.",
+                    ))
+            else:
+                metrics = []
+                if cpu is not None:
+                    try:
+                        metrics.append(f"CPU {float(cpu):.0f}%")
+                    except (TypeError, ValueError):
+                        pass
+                if mem is not None:
+                    try:
+                        metrics.append(f"memory {float(mem):.0f}%")
+                    except (TypeError, ValueError):
+                        pass
+                m_s = ", ".join(metrics) if metrics else "resource metrics"
+                if genuine:
+                    reasoning = (
+                        f"Resource anomaly confirmed ({m_s}){sc_s} — "
+                        f"LSTM autoencoder reconstruction error exceeds threshold, "
+                        f"indicating abnormal process behavior."
+                    )
+                else:
+                    reasoning = (
+                        f"Elevated resource usage observed ({m_s}){sc_s}. "
+                        f"Within borderline range; provides supporting context "
+                        f"but not a standalone indicator."
+                    )
+            ctx["sources"].add("system")
+
+        # ── user_anomaly ───────────────────────────────────────────────────
+        elif etype == "user_anomaly":
+            asc_r  = data.get("anomaly_score") or data.get("score") or data.get("user_score")
+            user   = _safe(data.get("user") or data.get("username", ""))
+            sc_s   = ""
+            risk_s = ""
+            if asc_r is not None:
+                try:
+                    asc = float(asc_r)
+                    sc_s = f" (IsolationForest score {asc:.2f})"
+                    if asc >= 0.85:
+                        risk_s = (
+                            " Score band indicates a strong insider-threat profile; "
+                            "aligns with post-compromise credential use patterns."
+                        )
+                    elif asc >= 0.70:
+                        risk_s = (
+                            " Score band suggests elevated insider risk; "
+                            "user activity deviates substantially from established baseline."
+                        )
+                    elif asc >= 0.50:
+                        risk_s = (
+                            " Score is above the anomaly threshold; "
+                            "warrants investigation but is not definitive on its own."
+                        )
+                    else:
+                        risk_s = " Score is near the decision boundary."
+                except (TypeError, ValueError):
+                    pass
+            usr_s = f" for account '{user}'" if user else ""
+            reasoning = f"User behavior anomaly flagged{usr_s}{sc_s}.{risk_s}"
+            ctx["sources"].add("user")
+
+        # ── sysmon_alert ───────────────────────────────────────────────────
+        elif etype == "sysmon_alert":
+            indicator = _safe(
+                data.get("indicator") or data.get("event_type") or data.get("type", "")
+            )
+            process = _safe(
+                data.get("process") or data.get("image") or data.get("process_name", "")
+            )
+            eid   = data.get("event_id") or data.get("EventID")
+            eid_s = f" (Sysmon EventID {eid})" if eid else ""
+            ind_s = f" — indicator: {indicator}" if indicator else ""
+            proc_s = f" — process: {process}" if process else ""
+            reasoning = (
+                f"Sysmon behavioral event captured{eid_s}{ind_s}{proc_s}. "
+                f"Provides host-level evidence of suspicious or malicious execution."
+            )
+            ctx["sources"].add("system")
+
+        # ── endpoint_log ───────────────────────────────────────────────────
+        elif etype == "endpoint_log":
+            net_d   = data.get("network") if isinstance(data.get("network"), dict) else {}
+            mal_d   = data.get("malware") if isinstance(data.get("malware"), dict) else {}
+            s_ports = (net_d or {}).get("suspicious_ports", [])
+            s_procs = (mal_d or {}).get("suspicious", [])
+            parts   = []
+            if s_ports:
+                sp_sample = ", ".join(str(p) for p in s_ports[:3])
+                sp_extra  = "…" if len(s_ports) > 3 else ""
+                parts.append(
+                    f"{len(s_ports)} suspicious port(s) detected ({sp_sample}{sp_extra})"
+                )
+            if s_procs:
+                parts.append(
+                    f"{len(s_procs)} suspicious process(es) flagged by endpoint heuristics"
+                )
+            if parts:
+                reasoning = (
+                    "Endpoint telemetry: " + "; ".join(parts) + ". "
+                    "Supporting evidence — requires corroboration from ML models."
+                )
+            else:
+                reasoning = (
+                    "Endpoint heartbeat snapshot recorded. "
+                    "No suspicious ports or processes in this telemetry window."
+                )
+
+        # ── response_action ────────────────────────────────────────────────
+        elif etype == "response_action":
+            action  = _safe(data.get("action", ""))
+            target  = _safe(data.get("target", ""))
+            status  = _safe(data.get("status", ""))
+            purpose = _soar_purpose(action)
+            adp     = action.replace("_", " ").title() if action else "SOAR action"
+            tgt_s   = f" against {target}" if target else ""
+            sta_s   = f" [{status}]" if status else ""
+            reasoning = f"{adp} executed{tgt_s}{sta_s} — {purpose}."
+
+        # ── fallback ───────────────────────────────────────────────────────
+        else:
+            reasoning = "Additional telemetry recorded at this step."
+
+        ctx["seen_types"].add(etype)
+        entry["reasoning"] = reasoning
+
+    return timeline_docs, escalation_moments
+
+
+def _build_chain_narrative(
+    timeline_docs: list,
+    escalation_moments: list,
+    *,
+    attack_type: str,
+    severity: str,
+    hostname: str,
+    fusion_score: float,
+    sources_str: str,
+    technique_str: str,
+    actions_str: str,
+    plan_status: str = "",
+) -> str:
+    """
+    Build a multi-sentence chain-aware narrative paragraph for the investigation
+    panel's NarrativePanel, using transition points identified during the
+    per-event reasoning pass so both outputs are consistent.
+
+    (a) Opening sentence — what was first detected, when, on what host.
+    (b) One sentence per significant escalation moment from the reasoning pass.
+    (c) Closing sentence — response triggered and current status.
+    """
+    at_disp   = attack_type or "Unknown Attack"
+    sev_disp  = severity or "UNKNOWN"
+    host_disp = hostname or "the monitored host"
+
+    # (a) Opening — first event in timeline
+    first_ts_display = ""
+    first_type_label = ""
+    if timeline_docs:
+        _first = timeline_docs[0]
+        _fts   = str(_first.get("ts", ""))
+        if "T" in _fts:
+            first_ts_display = _fts.split("T")[-1][:8] + " UTC"
+        elif _fts:
+            first_ts_display = _fts[:19]
+        first_type_label = _safe_evt_type_label(_first.get("event_type", ""))
+
+    if first_ts_display:
+        opening = (
+            f"At {first_ts_display}, the first {first_type_label} signal arrived on "
+            f"{host_disp}, initiating detection of {at_disp}."
+        )
+    else:
+        opening = (
+            f"A {sev_disp} severity {at_disp} event was detected on {host_disp}."
+        )
+
+    # (b) Escalation sentences
+    esc_sentences: list = []
+    for _esc_ts, _esc_desc in escalation_moments:
+        _esc_ts_s = str(_esc_ts)
+        if "T" in _esc_ts_s:
+            _esc_time = _esc_ts_s.split("T")[-1][:8] + " UTC"
+            esc_sentences.append(f"At {_esc_time}: {_esc_desc}")
+        else:
+            esc_sentences.append(_esc_desc)
+
+    if not esc_sentences:
+        # No escalation moments captured — fallback to a single summary sentence
+        score_s = f"{fusion_score:.0%} " if fusion_score > 0 else ""
+        tech_s  = technique_str.strip() if technique_str else ""
+        esc_sentences = [
+            f"The fusion engine consolidated signals from {sources_str} "
+            f"into a {score_s}{sev_disp} severity verdict."
+            + (f" {tech_s}" if tech_s else "")
+        ]
+
+    # (c) Closing — response and plan status
+    if actions_str:
+        closing = f"A response plan was generated.{actions_str}"
+    elif plan_status:
+        status_label = plan_status.upper()
+        closing = f"Response plan status: {status_label}."
+    else:
+        score_s = f"{fusion_score:.0%} " if fusion_score > 0 else ""
+        closing = (
+            f"The fusion engine scored this event at {score_s}threat confidence."
+        )
+
+    return " ".join([opening] + esc_sentences + [closing])
+
+
+# ---------------------------------------------------------------------------
 # GET /replay/plan/{plan_id} — investigation bundle accessed directly by plan_id
 # Must be registered BEFORE /replay/{incident_id} so FastAPI matches it first.
 # ---------------------------------------------------------------------------
@@ -9253,17 +10073,20 @@ async def get_replay_bundle_by_plan(plan_id: str, request: Request):
                             "endpoint_id": endpoint_id,
                             "$or": [
                                 {"ts_dt": {"$gte": _window_30m_start, "$lte": _window_30m_end}},
+                                # "ts" is an ISO string set by _save()
                                 {
-                                    "timestamp": {
+                                    "ts": {
                                         "$gte": _window_30m_start.isoformat(),
                                         "$lte": _window_30m_end.isoformat(),
                                     }
                                 },
+                                # "timestamp" from endpoint agent is a BSON datetime — compare as datetime
+                                {"timestamp": {"$gte": _window_30m_start, "$lte": _window_30m_end}},
                             ],
                         },
                         {"_id": 0},
                     )
-                    .sort("timestamp", ASCENDING)
+                    .sort("_id", ASCENDING)
                     .limit(50)
                 )
             for _entry in await asyncio.to_thread(_fetch_rp_ep_logs):
@@ -9277,12 +10100,18 @@ async def get_replay_bundle_by_plan(plan_id: str, request: Request):
 
     _rp_fused_limit = 50 if _is_server_host_rp else 20
 
-    # 4b. fused_alerts
+    # 4b. fused_alerts — _save() stores the ISO timestamp in "ts", not "timestamp"
     try:
         def _fetch_rp_fused():
             _q: dict = {
                 "$or": [
                     {"ts_dt": {"$gte": _window_30m_start, "$lte": _window_30m_end}},
+                    {
+                        "ts": {
+                            "$gte": _window_30m_start.isoformat(),
+                            "$lte": _window_30m_end.isoformat(),
+                        }
+                    },
                     {
                         "timestamp": {
                             "$gte": _window_30m_start.isoformat(),
@@ -9296,10 +10125,22 @@ async def get_replay_bundle_by_plan(plan_id: str, request: Request):
             return list(
                 _db["fused_alerts"]
                 .find(_q, {"_id": 0})
-                .sort("ts_dt", ASCENDING)
+                .sort("_id", ASCENDING)
                 .limit(_rp_fused_limit)
             )
-        for _entry in await asyncio.to_thread(_fetch_rp_fused):
+        _rp_fused_tl_results = await asyncio.to_thread(_fetch_rp_fused)
+        if not _rp_fused_tl_results and endpoint_id:
+            # Fallback: windowed query found nothing — fetch most-recent fused_alerts
+            # for this endpoint with no time filter.
+            def _fetch_rp_fused_fallback():
+                return list(
+                    _db["fused_alerts"]
+                    .find({"endpoint_id": endpoint_id}, {"_id": 0})
+                    .sort("_id", DESCENDING)
+                    .limit(10)
+                )
+            _rp_fused_tl_results = await asyncio.to_thread(_fetch_rp_fused_fallback)
+        for _entry in _rp_fused_tl_results:
             timeline_docs.append({
                 "ts":          _coerce_ts_str_rp(_entry),
                 "event_type":  "fusion_alert",
@@ -9311,12 +10152,19 @@ async def get_replay_bundle_by_plan(plan_id: str, request: Request):
         logger.warning("[REPLAY/PLAN] fused_alerts timeline query failed: %s", _e)
 
     # 4c. alerts (all types — rule hits, ML, user behavior)
+    #     Include "ts" branch since _save() uses "ts" not "timestamp".
     _rp_alerts_limit = 50 if _is_server_host_rp else 20
     try:
         def _fetch_rp_alerts():
             _q: dict = {
                 "$or": [
                     {"ts_dt": {"$gte": _window_30m_start, "$lte": _window_30m_end}},
+                    {
+                        "ts": {
+                            "$gte": _window_30m_start.isoformat(),
+                            "$lte": _window_30m_end.isoformat(),
+                        }
+                    },
                     {
                         "timestamp": {
                             "$gte": _window_30m_start.isoformat(),
@@ -9325,13 +10173,29 @@ async def get_replay_bundle_by_plan(plan_id: str, request: Request):
                     },
                 ]
             }
+            # Bug-2 fix: scope alerts to this endpoint so other endpoints' alerts
+            # don't bleed into this plan's timeline.
+            if endpoint_id:
+                _q["endpoint_id"] = endpoint_id
             return list(
                 _db["alerts"]
                 .find(_q, {"_id": 0})
-                .sort("timestamp", ASCENDING)
+                .sort("_id", ASCENDING)
                 .limit(_rp_alerts_limit)
             )
-        for _entry in await asyncio.to_thread(_fetch_rp_alerts):
+        _rp_alerts_tl_results = await asyncio.to_thread(_fetch_rp_alerts)
+        if not _rp_alerts_tl_results and endpoint_id:
+            # Fallback: windowed query found nothing — fetch most-recent alerts
+            # for this endpoint with no time filter.
+            def _fetch_rp_alerts_fallback():
+                return list(
+                    _db["alerts"]
+                    .find({"endpoint_id": endpoint_id}, {"_id": 0})
+                    .sort("_id", DESCENDING)
+                    .limit(10)
+                )
+            _rp_alerts_tl_results = await asyncio.to_thread(_fetch_rp_alerts_fallback)
+        for _entry in _rp_alerts_tl_results:
             _src = str(_entry.get("source", _entry.get("type", "")))
             if "user" in _src.lower():
                 _rp_etype = "user_anomaly"
@@ -9341,6 +10205,23 @@ async def get_replay_bundle_by_plan(plan_id: str, request: Request):
                 _rp_etype = "sysmon_alert"
             elif "system" in _src.lower():
                 _rp_etype = "system_anomaly"
+            elif (
+                _entry.get("source") == "endpoint_telemetry"
+                or (
+                    "reason" in _entry
+                    and not any(
+                        _entry.get(k)
+                        for k in (
+                            "source_ip", "src_ip", "destination_ip", "dst_ip",
+                            "destination_port", "dest_port",
+                        )
+                    )
+                )
+            ):
+                # Bug-1 fix: endpoint-telemetry heartbeat alerts have a "reason"
+                # string but no IP/port fields — classify as endpoint_log rather
+                # than network_anomaly to avoid "Attack from unknown → port ?" spam.
+                _rp_etype = "endpoint_log"
             else:
                 _rp_etype = "network_anomaly"
             timeline_docs.append({
@@ -9352,12 +10233,18 @@ async def get_replay_bundle_by_plan(plan_id: str, request: Request):
     except Exception as _e:
         logger.warning("[REPLAY/PLAN] alerts timeline query failed: %s", _e)
 
-    # 4d. sysmon_alerts
+    # 4d. sysmon_alerts — include "ts" branch alongside existing "timestamp"/"alert_ts"
     try:
         def _fetch_rp_sysmon():
             _q: dict = {
                 "$or": [
                     {"ts_dt": {"$gte": _window_30m_start, "$lte": _window_30m_end}},
+                    {
+                        "ts": {
+                            "$gte": _window_30m_start.isoformat(),
+                            "$lte": _window_30m_end.isoformat(),
+                        }
+                    },
                     {
                         "timestamp": {
                             "$gte": _window_30m_start.isoformat(),
@@ -9377,10 +10264,22 @@ async def get_replay_bundle_by_plan(plan_id: str, request: Request):
             return list(
                 _db["sysmon_alerts"]
                 .find(_q, {"_id": 0})
-                .sort("timestamp", ASCENDING)
+                .sort("_id", ASCENDING)
                 .limit(10)
             )
-        for _entry in await asyncio.to_thread(_fetch_rp_sysmon):
+        _rp_sysmon_tl_results = await asyncio.to_thread(_fetch_rp_sysmon)
+        if not _rp_sysmon_tl_results and endpoint_id:
+            # Fallback: windowed query found nothing — fetch most-recent sysmon
+            # alerts for this endpoint with no time filter.
+            def _fetch_rp_sysmon_fallback():
+                return list(
+                    _db["sysmon_alerts"]
+                    .find({"endpoint_id": endpoint_id}, {"_id": 0})
+                    .sort("_id", DESCENDING)
+                    .limit(10)
+                )
+            _rp_sysmon_tl_results = await asyncio.to_thread(_fetch_rp_sysmon_fallback)
+        for _entry in _rp_sysmon_tl_results:
             timeline_docs.append({
                 "ts":         _coerce_ts_str_rp(_entry),
                 "event_type": "sysmon_alert",
@@ -9399,6 +10298,10 @@ async def get_replay_bundle_by_plan(plan_id: str, request: Request):
             _rp_seen.add(_rp_key)
             _rp_deduped.append(_td)
     timeline_docs = _rp_deduped[:50]
+
+    # Post-processing: annotate each event with a chain-context reasoning string
+    # and collect escalation moments for the chain-aware narrative.
+    timeline_docs, _rp_escalations = _build_timeline_reasoning(timeline_docs)
 
     # 5. Fetch SHAP explanation
     shap_doc = None
@@ -9486,13 +10389,13 @@ async def get_replay_bundle_by_plan(plan_id: str, request: Request):
             "predicted_class": str(shap_doc.get("predicted_class", shap_doc.get("prediction", ""))),
         }
 
-    # Build narrative
+    # Build chain-aware narrative
     _rp_hostname = _reg.get("hostname", endpoint_id) or endpoint_id
     _rp_score: float = 0.0
     _rp_sources: list = []
     if fusion_alert_doc:
         _raw_score = fusion_alert_doc.get("threat_score", 0.0)
-        _rp_score = _raw_score / 100 if _raw_score > 1 else float(_raw_score)
+        _rp_score = _raw_score / 100 if float(_raw_score) > 1 else float(_raw_score)
         _rp_sources = fusion_alert_doc.get("sources", fusion_alert_doc.get("contributing_signals", []))
     if not _rp_sources:
         _rp_sources = plan_doc.get("sources", [])
@@ -9508,11 +10411,17 @@ async def get_replay_bundle_by_plan(plan_id: str, request: Request):
             + (f" and {_rp_remaining} more" if _rp_remaining > 0 else "")
             + "."
         )
-    narrative = (
-        f"{severity} severity {attack_type} detected on {_rp_hostname or endpoint_id}. "
-        f"MITRE technique: {mitre_technique or 'N/A'}. "
-        f"The fusion engine scored this event at {_rp_score:.0%} threat confidence. "
-        f"Contributing models: {_rp_sources_str}.{_rp_technique_str}{_rp_actions_str}"
+    narrative = _build_chain_narrative(
+        timeline_docs,
+        _rp_escalations,
+        attack_type=attack_type,
+        severity=severity,
+        hostname=_rp_hostname,
+        fusion_score=_rp_score,
+        sources_str=_rp_sources_str,
+        technique_str=_rp_technique_str,
+        actions_str=_rp_actions_str,
+        plan_status=plan_doc.get("status", ""),
     )
 
     logger.info(
@@ -9703,19 +10612,50 @@ async def get_replay_bundle(
         if fusion_alert_doc is not None:
             break
         try:
-            fusion_alert_doc = await asyncio.to_thread(
-                lambda cn=_collection_name: (
-                    _db[cn].find_one(_time_query_typed_30m, {"_id": 0}, sort=[("_id", DESCENDING)])
-                    or _db[cn].find_one(_time_query_base_30m, {"_id": 0}, sort=[("_id", DESCENDING)])
-                    or (
-                        _db[cn].find_one(_alert_query_base, {"_id": 0}, sort=[("_id", DESCENDING)])
-                        if _alert_query_base
-                        else None
+            # Bug-5 (diagnostic): expand lambda into named function so each
+            # fallback stage can be individually logged for "scores panel empty"
+            # root-cause analysis.
+            def _fetch_fusion_alert_staged(
+                cn=_collection_name,
+                _q_typed=_time_query_typed_30m,
+                _q_base=_time_query_base_30m,
+                _q_any=_alert_query_base,
+            ):
+                _d = _db[cn].find_one(_q_typed, {"_id": 0}, sort=[("_id", DESCENDING)])
+                if _d is not None:
+                    logger.debug(
+                        "[REPLAY] fusion alert: hit on %s stage=typed+30m-window "
+                        "(endpoint_id=%s attack_type=%s)",
+                        cn, endpoint_id, attack_type,
                     )
-                )
-            )
+                    return _d
+                _d = _db[cn].find_one(_q_base, {"_id": 0}, sort=[("_id", DESCENDING)])
+                if _d is not None:
+                    logger.debug(
+                        "[REPLAY] fusion alert: hit on %s stage=base+30m-window "
+                        "(endpoint_id=%s)",
+                        cn, endpoint_id,
+                    )
+                    return _d
+                if _q_any:
+                    _d = _db[cn].find_one(_q_any, {"_id": 0}, sort=[("_id", DESCENDING)])
+                    if _d is not None:
+                        logger.debug(
+                            "[REPLAY] fusion alert: hit on %s stage=most-recent-overall "
+                            "(endpoint_id=%s)",
+                            cn, endpoint_id,
+                        )
+                    return _d
+                return None
+            fusion_alert_doc = await asyncio.to_thread(_fetch_fusion_alert_staged)
         except Exception as _e:
             logger.warning("[REPLAY] %s fusion alert query failed: %s", _collection_name, _e)
+    if fusion_alert_doc is None:
+        logger.debug(
+            "[REPLAY] fusion alert: all stages returned nothing "
+            "(incident_id=%s endpoint_id=%s attack_type=%s)",
+            incident_id, endpoint_id, attack_type,
+        )
 
     # 4. Fetch timeline events within ±30 min of the incident.
     #    Sources (in priority order): endpoint_logs, fused_alerts, alerts, predictions.
@@ -9746,6 +10686,11 @@ async def get_replay_bundle(
 
     # 4a. endpoint_logs — written by standalone endpoint agent only.
     #     Skip entirely for server_host (that collection has no server entries).
+    #     Bug-2 fix: only include heartbeat documents that carry real signal
+    #     (non-empty suspicious_ports or non-empty suspicious malware entries).
+    #     Routine 5-second heartbeats with no detections are excluded so the
+    #     investigation timeline is not flooded with fake "Attack from unknown"
+    #     entries derived from empty telemetry fields.
     if endpoint_id and not _is_server_host:
         try:
             def _fetch_endpoint_logs():
@@ -9753,16 +10698,34 @@ async def get_replay_bundle(
                     _db["endpoint_logs"]
                     .find(
                         {
-                            "endpoint_id": endpoint_id,
-                            "$or": [
-                                {"ts_dt": {"$gte": _window_30m_start, "$lte": _window_30m_end}},
+                            "$and": [
                                 {
-                                    "timestamp": {
-                                        "$gte": _window_30m_start.isoformat(),
-                                        "$lte": _window_30m_end.isoformat(),
-                                    }
+                                    "endpoint_id": endpoint_id,
+                                    "$or": [
+                                        # ts_dt is a BSON datetime added by the TTL-index path
+                                        {"ts_dt": {"$gte": _window_30m_start, "$lte": _window_30m_end}},
+                                        # "ts" is an ISO string added by _save() for every doc
+                                        {
+                                            "ts": {
+                                                "$gte": _window_30m_start.isoformat(),
+                                                "$lte": _window_30m_end.isoformat(),
+                                            }
+                                        },
+                                        # "timestamp" on endpoint_logs is a BSON datetime from the
+                                        # endpoint agent; compare as datetime, not as string
+                                        {"timestamp": {"$gte": _window_30m_start, "$lte": _window_30m_end}},
+                                    ],
                                 },
-                            ],
+                                # Require at least one suspicious signal — .0 existence
+                                # is the standard Mongo idiom for "array is non-empty"
+                                # and works whether or not the field exists at all.
+                                {
+                                    "$or": [
+                                        {"network.suspicious_ports.0": {"$exists": True}},
+                                        {"malware.suspicious.0":       {"$exists": True}},
+                                    ]
+                                },
+                            ]
                         },
                         {"_id": 0},
                     )
@@ -9782,12 +10745,21 @@ async def get_replay_bundle(
     _fused_alerts_limit = 50 if _is_server_host else 20
     _alerts_limit = 50 if _is_server_host else 20
 
-    # 4b. fused_alerts — written by server pipeline on every fusion cycle
+    # 4b. fused_alerts — written by server pipeline on every fusion cycle.
+    #     _save() stores the ISO timestamp in "ts" (not "timestamp"), so the
+    #     OR clause must include a "ts" string branch.  The "timestamp" branch
+    #     is kept for any legacy documents that happen to carry that field name.
     try:
         def _fetch_fused_tl():
             _q: dict = {
                 "$or": [
                     {"ts_dt": {"$gte": _window_30m_start, "$lte": _window_30m_end}},
+                    {
+                        "ts": {
+                            "$gte": _window_30m_start.isoformat(),
+                            "$lte": _window_30m_end.isoformat(),
+                        }
+                    },
                     {
                         "timestamp": {
                             "$gte": _window_30m_start.isoformat(),
@@ -9801,10 +10773,23 @@ async def get_replay_bundle(
             return list(
                 _db["fused_alerts"]
                 .find(_q, {"_id": 0})
-                .sort("ts_dt", ASCENDING)
+                .sort("_id", ASCENDING)
                 .limit(_fused_alerts_limit)
             )
-        for _entry in await asyncio.to_thread(_fetch_fused_tl):
+        _fused_tl_results = await asyncio.to_thread(_fetch_fused_tl)
+        if not _fused_tl_results and endpoint_id:
+            # Fallback: windowed query found nothing — fetch the most-recent docs
+            # for this endpoint with no time filter (mirrors the fusion-alert stage-c
+            # pattern already used above for the Detection Scores lookup).
+            def _fetch_fused_tl_fallback():
+                return list(
+                    _db["fused_alerts"]
+                    .find({"endpoint_id": endpoint_id}, {"_id": 0})
+                    .sort("_id", DESCENDING)
+                    .limit(10)
+                )
+            _fused_tl_results = await asyncio.to_thread(_fetch_fused_tl_fallback)
+        for _entry in _fused_tl_results:
             timeline_docs.append({
                 "ts":          _coerce_ts_str(_entry),
                 "event_type":  "fusion_alert",
@@ -9815,12 +10800,20 @@ async def get_replay_bundle(
     except Exception as _e:
         logger.warning("[REPLAY] fused_alerts timeline query failed: %s", _e)
 
-    # 4c. alerts — rule hits and ML detections from _process_network_result + user behavior
+    # 4c. alerts — rule hits and ML detections from _process_network_result + user behavior.
+    #     _save() stores the ISO timestamp in "ts"; some older/external alert docs
+    #     may use "timestamp" instead.  Include both string branches plus ts_dt.
     try:
         def _fetch_alerts_tl():
             _q: dict = {
                 "$or": [
                     {"ts_dt": {"$gte": _window_30m_start, "$lte": _window_30m_end}},
+                    {
+                        "ts": {
+                            "$gte": _window_30m_start.isoformat(),
+                            "$lte": _window_30m_end.isoformat(),
+                        }
+                    },
                     {
                         "timestamp": {
                             "$gte": _window_30m_start.isoformat(),
@@ -9829,13 +10822,29 @@ async def get_replay_bundle(
                     },
                 ]
             }
+            # Bug-2 fix: scope alerts to this endpoint so other endpoints' alerts
+            # don't bleed into this incident's timeline.
+            if endpoint_id:
+                _q["endpoint_id"] = endpoint_id
             return list(
                 _db["alerts"]
                 .find(_q, {"_id": 0})
-                .sort("timestamp", ASCENDING)
+                .sort("_id", ASCENDING)
                 .limit(_alerts_limit)
             )
-        for _entry in await asyncio.to_thread(_fetch_alerts_tl):
+        _alerts_tl_results = await asyncio.to_thread(_fetch_alerts_tl)
+        if not _alerts_tl_results and endpoint_id:
+            # Fallback: windowed query found nothing — fetch most-recent alerts
+            # for this endpoint with no time filter.
+            def _fetch_alerts_tl_fallback():
+                return list(
+                    _db["alerts"]
+                    .find({"endpoint_id": endpoint_id}, {"_id": 0})
+                    .sort("_id", DESCENDING)
+                    .limit(10)
+                )
+            _alerts_tl_results = await asyncio.to_thread(_fetch_alerts_tl_fallback)
+        for _entry in _alerts_tl_results:
             _src = str(_entry.get("source", _entry.get("type", "")))
             if "user" in _src.lower():
                 _etype = "user_anomaly"
@@ -9845,6 +10854,24 @@ async def get_replay_bundle(
                 _etype = "sysmon_alert"
             elif "system" in _src.lower():
                 _etype = "system_anomaly"
+            elif (
+                _entry.get("source") == "endpoint_telemetry"
+                or (
+                    "reason" in _entry
+                    and not any(
+                        _entry.get(k)
+                        for k in (
+                            "source_ip", "src_ip", "destination_ip", "dst_ip",
+                            "destination_port", "dest_port",
+                        )
+                    )
+                )
+            ):
+                # Bug-1 fix: endpoint-telemetry heartbeat alerts have a "reason"
+                # string but no IP/port fields — classify as endpoint_log rather
+                # than falling through to network_anomaly (which would render as
+                # "Attack from unknown → port ?" in the investigation timeline).
+                _etype = "endpoint_log"
             else:
                 _etype = "network_anomaly"
             timeline_docs.append({
@@ -9856,12 +10883,19 @@ async def get_replay_bundle(
     except Exception as _e:
         logger.warning("[REPLAY] alerts timeline query failed: %s", _e)
 
-    # 4d. sysmon_alerts — Sysmon behavioral events from the server-side pipeline
+    # 4d. sysmon_alerts — Sysmon behavioral events from the server-side pipeline.
+    #     Include "ts" branch (from _save()) alongside "timestamp" and "alert_ts".
     try:
         def _fetch_sysmon_tl():
             _q: dict = {
                 "$or": [
                     {"ts_dt": {"$gte": _window_30m_start, "$lte": _window_30m_end}},
+                    {
+                        "ts": {
+                            "$gte": _window_30m_start.isoformat(),
+                            "$lte": _window_30m_end.isoformat(),
+                        }
+                    },
                     {
                         "timestamp": {
                             "$gte": _window_30m_start.isoformat(),
@@ -9881,10 +10915,22 @@ async def get_replay_bundle(
             return list(
                 _db["sysmon_alerts"]
                 .find(_q, {"_id": 0})
-                .sort("timestamp", ASCENDING)
+                .sort("_id", ASCENDING)
                 .limit(20)
             )
-        for _entry in await asyncio.to_thread(_fetch_sysmon_tl):
+        _sysmon_tl_results = await asyncio.to_thread(_fetch_sysmon_tl)
+        if not _sysmon_tl_results and endpoint_id:
+            # Fallback: windowed query found nothing — fetch most-recent sysmon
+            # alerts for this endpoint with no time filter.
+            def _fetch_sysmon_tl_fallback():
+                return list(
+                    _db["sysmon_alerts"]
+                    .find({"endpoint_id": endpoint_id}, {"_id": 0})
+                    .sort("_id", DESCENDING)
+                    .limit(10)
+                )
+            _sysmon_tl_results = await asyncio.to_thread(_fetch_sysmon_tl_fallback)
+        for _entry in _sysmon_tl_results:
             timeline_docs.append({
                 "ts":         _coerce_ts_str(_entry),
                 "event_type": "sysmon_alert",
@@ -9894,34 +10940,9 @@ async def get_replay_bundle(
     except Exception as _e:
         logger.warning("[REPLAY] sysmon_alerts timeline query failed: %s", _e)
 
-    # 4e. predictions — ML model output records written by _process_network_result
-    try:
-        def _fetch_predictions_tl():
-            _q: dict = {
-                "$or": [
-                    {"ts_dt": {"$gte": _window_30m_start, "$lte": _window_30m_end}},
-                    {
-                        "timestamp": {
-                            "$gte": _window_30m_start.isoformat(),
-                            "$lte": _window_30m_end.isoformat(),
-                        }
-                    },
-                ]
-            }
-            return list(
-                _db["predictions"]
-                .find(_q, {"_id": 0})
-                .sort("timestamp", ASCENDING)
-                .limit(10)
-            )
-        for _entry in await asyncio.to_thread(_fetch_predictions_tl):
-            timeline_docs.append({
-                "ts":         _coerce_ts_str(_entry),
-                "event_type": "network_anomaly",
-                "data":       _strip_ts_dt(_entry),
-            })
-    except Exception as _e:
-        logger.warning("[REPLAY] predictions timeline query failed: %s", _e)
+    # (4e. predictions section removed — predictions docs carry only model/score
+    #  fields, no IP/port, so they were producing "Attack from unknown → port ?"
+    #  noise. fused_alerts + alerts already capture all meaningful detections.)
 
     # Sort all timeline events chronologically and deduplicate by (ts[:19], event_type).
     # Truncating to-the-second prevents near-duplicate entries from overlapping sources.
@@ -9934,6 +10955,10 @@ async def get_replay_bundle(
             _seen_tl_keys.add(_dedup_key)
             _deduped_tl.append(_td)
     timeline_docs = _deduped_tl[:50]
+
+    # Post-processing: annotate each event with a chain-context reasoning string
+    # and collect escalation moments for the chain-aware narrative.
+    timeline_docs, _escalations = _build_timeline_reasoning(timeline_docs)
 
     # 5. Fetch SHAP explanation.
     #    shap_explanations documents from the server pipeline are stored with
@@ -10088,18 +11113,18 @@ async def get_replay_bundle(
             pass
     _reg = _endpoint_registry_doc or {}
 
-    # Build a plain-English attack narrative for the investigation panel.
+    # Build chain-aware narrative for the investigation panel.
     # All fields are null-safe — missing values are substituted with readable defaults.
     _narrative_attack_type = _inc.get("attack_type", attack_type) or "Unknown Attack"
     _narrative_hostname = _reg.get("hostname", endpoint_id) or endpoint_id
     _narrative_severity = _inc.get("severity", "UNKNOWN")
-    _narrative_time = generated_at_str
+    _narrative_time = generated_at_str  # retained for logging / future use
     _narrative_score: float = 0.0
     _narrative_sources: list = []
     _narrative_technique = ""
     if fusion_alert_doc:
         _raw_score = fusion_alert_doc.get("threat_score", 0.0)
-        _narrative_score = _raw_score / 100 if _raw_score > 1 else float(_raw_score)
+        _narrative_score = _raw_score / 100 if float(_raw_score) > 1 else float(_raw_score)
         _narrative_sources = fusion_alert_doc.get("sources", fusion_alert_doc.get("contributing_signals", []))
     if plan_doc:
         _narrative_technique = plan_doc.get("mitre_technique", "")
@@ -10121,11 +11146,17 @@ async def get_replay_bundle(
             + (f" and {_remaining} more" if _remaining > 0 else "")
             + "."
         )
-    narrative = (
-        f"A {_narrative_attack_type} attack was detected on {_narrative_hostname} at {_narrative_time}. "
-        f"Severity: {_narrative_severity}. "
-        f"The fusion engine scored this event at {_narrative_score:.0%} threat confidence. "
-        f"Contributing models: {_sources_str}.{_technique_str}{_actions_str}"
+    narrative = _build_chain_narrative(
+        timeline_docs,
+        _escalations,
+        attack_type=_narrative_attack_type,
+        severity=_narrative_severity,
+        hostname=_narrative_hostname,
+        fusion_score=_narrative_score,
+        sources_str=_sources_str,
+        technique_str=_technique_str,
+        actions_str=_actions_str,
+        plan_status=(plan_doc or {}).get("status", ""),
     )
 
     logger.info(

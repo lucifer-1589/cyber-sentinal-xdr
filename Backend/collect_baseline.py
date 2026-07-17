@@ -12,6 +12,7 @@ from datetime import datetime
 
 import numpy as np
 import pandas as pd
+from network_interface import detect_active_interface, FALLBACK_CAPTURE_GUID_PATH
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 
@@ -21,7 +22,6 @@ SURICATA_EXE = r"C:\Program Files\Suricata\suricata.exe"
 SURICATA_YAML = r"C:\Program Files\Suricata\suricata.yaml"
 CAPTURE_DIR = r"C:\SuricataLogs\baseline"
 OUTPUT_CSV = r"D:\Cyber Sentinal\Backend\personal_baseline.csv"
-CAPTURE_INTERFACE = r"\Device\NPF_{B5A75558-6CB6-473B-B521-5B390F7ADE47}"
 CAPTURE_SECONDS = 60  # capture window per cycle
 TOTAL_CYCLES = 30  # 30 cycles x 60s = 30 minutes (increase for more data)
 
@@ -197,6 +197,13 @@ def main() -> None:
   print("\n👉 Do your normal activities: browse, stream YouTube, use Teams etc.")
   print("=" * 60)
 
+  # Resolve the capture interface once at script-run time (never at import
+  # time) so switching between Wi-Fi and Ethernet requires no manual edits.
+  _iface = detect_active_interface()
+  _capture_guid = _iface["capture_guid_path"] or FALLBACK_CAPTURE_GUID_PATH
+  print(f"\n[iface] Adapter  : {_iface['friendly_name']} ({_iface['ip']})")
+  print(f"[iface] GUID path: {_capture_guid}")
+
   for cycle in range(1, TOTAL_CYCLES + 1):
     pcap_path = os.path.join(CAPTURE_DIR, f"baseline_{cycle}.pcap")
     suri_dir = os.path.join(CAPTURE_DIR, f"suri_{cycle}")
@@ -205,7 +212,7 @@ def main() -> None:
     print(f"\n[{cycle}/{TOTAL_CYCLES}] Capturing {CAPTURE_SECONDS}s of traffic...")
 
     # tshark capture
-    cmd = f'"{TSHARK_EXE}" -i "{CAPTURE_INTERFACE}" -a duration:{CAPTURE_SECONDS} -w "{pcap_path}"'
+    cmd = f'"{TSHARK_EXE}" -i "{_capture_guid}" -a duration:{CAPTURE_SECONDS} -w "{pcap_path}"'
     subprocess.run(cmd, shell=True, capture_output=True)
 
     # Suricata analysis

@@ -192,18 +192,14 @@ export default function OverviewView({
       backgroundColor: colors.bgCard,
       borderColor: colors.borderColor,
       textStyle: { color: colors.textPrimary, fontSize: 12 },
+      formatter: "{b}: {c} ({d}%)",
     },
-    legend: {
-      orient: "vertical" as const,
-      right: 0,
-      top: "center",
-      textStyle: { color: colors.textMuted, fontSize: 10 },
-    },
+    legend: { show: false },
     series: [
       {
         type: "pie",
-        radius: ["45%", "70%"],
-        center: ["38%", "50%"],
+        radius: ["45%", "78%"],
+        center: ["50%", "50%"],
         data:
           Object.keys(attackTypeData).length > 0
             ? Object.entries(attackTypeData).map(([name, value]) => ({
@@ -284,6 +280,19 @@ export default function OverviewView({
       .sort((x, y) => (x.time < y.time ? 1 : -1))
       .slice(0, 10);
   }, [flows, userAnomalies, socAlerts, systemAnomalies, endpointAlerts]);
+
+  // Pre-computed distribution array for the custom HTML donut legend
+  const attackDistribution = useMemo(() => {
+    const total = Object.values(attackTypeData).reduce((s, v) => s + v, 0);
+    return Object.entries(attackTypeData)
+      .sort((a, b) => b[1] - a[1])
+      .map(([name, count]) => ({
+        name,
+        count,
+        pct: total > 0 ? Math.round((count / total) * 100) : 0,
+        color: ATTACK_COLOURS[name] ?? "#6b7280",
+      }));
+  }, [attackTypeData]);
 
   // ── Activity Log (admin only) ─────────────────────────────────────────────────
   interface AuditEntry {
@@ -615,7 +624,87 @@ export default function OverviewView({
           <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-muted)", letterSpacing: 1, textTransform: "uppercase", marginBottom: 10 }}>
             Attack Distribution
           </div>
-          <ReactECharts option={donutOption} style={{ height: 150 }} />
+          <ReactECharts option={donutOption} style={{ height: 120, width: "100%" }} />
+          {/* Custom HTML legend — sits below the donut, wraps cleanly at 260px column width */}
+          {attackDistribution.length === 0 ? (
+            <div
+              style={{
+                textAlign: "center",
+                fontSize: 12,
+                color: "var(--text-muted)",
+                marginTop: 10,
+                fontStyle: "italic",
+                letterSpacing: 0.2,
+              }}
+            >
+              No attacks detected
+            </div>
+          ) : (
+            <div
+              style={{
+                display: "flex",
+                flexWrap: "wrap",
+                gap: "5px 8px",
+                marginTop: 10,
+                justifyContent: "center",
+                maxHeight: 110,
+                overflowY: "auto",
+              }}
+            >
+              {attackDistribution.map(({ name, count, pct, color }) => (
+                <div
+                  key={name}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 5,
+                    background: "var(--bg-secondary)",
+                    borderRadius: 5,
+                    padding: "3px 8px",
+                    flexShrink: 0,
+                  }}
+                >
+                  {/* Color swatch */}
+                  <span
+                    style={{
+                      width: 8,
+                      height: 8,
+                      borderRadius: 2,
+                      background: color,
+                      flexShrink: 0,
+                    }}
+                  />
+                  {/* Attack type name */}
+                  <span
+                    style={{
+                      fontSize: 10,
+                      fontWeight: 600,
+                      color: "var(--text-secondary)",
+                      letterSpacing: 0.3,
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    {name}
+                  </span>
+                  {/* Count */}
+                  <span
+                    style={{
+                      fontSize: 10,
+                      color: color,
+                      fontWeight: 700,
+                      fontFamily: "monospace",
+                    }}
+                  >
+                    {count}
+                  </span>
+                  {/* Percentage */}
+                  <span style={{ fontSize: 9, color: "var(--text-muted)" }}>
+                    ({pct}%)
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 

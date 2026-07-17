@@ -5,6 +5,7 @@ Generates PDF incident reports using ReportLab.
 Requires: reportlab>=4.0.0
 """
 import os
+import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional
@@ -1347,64 +1348,91 @@ def generate_incident_report(
 
     styles = _build_styles()
 
-    doc = SimpleDocTemplate(
-        pdf_path,
-        pagesize=A4,
-        leftMargin=20 * mm,
-        rightMargin=20 * mm,
-        topMargin=15 * mm,
-        bottomMargin=15 * mm,
-        title=f"Incident Report — {incident_id}",
-        author=admin_name,
-        subject="Cyber Sentinel XDR Incident Report",
-    )
-
-    story = []
-
-    # Page 1 — Header
-    story += _build_header(styles, incident_id, generated_at)
-
-    # Section 1 — Incident Summary
-    story += _build_incident_summary(styles, incident_id, alert, endpoint_info)
-
-    # Section 2 — Attack Timeline
-    contributing = (
-        alert.get("contributing_signals")
-        or response_plan.get("contributing_signals")
-        or alert.get("sources")
-        or []
-    )
-    story += _build_attack_timeline(styles, contributing, alert=alert, response_plan=response_plan)
-
-    # Section 2b — MITRE ATT&CK Mapping
-    story += _build_mitre_section(styles, mitre_technique, severity)
-
-    # Section 3 — SHAP Explanation (visual bar chart + detail table)
-    shap_data = (
-        alert.get("shap_explanation")
-        or alert.get("shap")
-        or response_plan.get("shap_explanation")
-        or []
-    )
-    story += _build_shap_section(styles, shap_data)
-
-    # Section 4 — Response Actions
-    story += _build_response_actions(styles, response_plan, execution_results)
-
-    # Section 5 — Final Status
-    story += _build_final_status(styles, execution_results, response_plan)
-
-    # Section 6 — Analyst Certification
-    story += _build_analyst_certification(
-        styles, admin_name, admin_role, generated_at, severity
-    )
-
-    # Footer line
-    story += _build_footer(styles, admin_name, generated_at)
+    # --- Atomic write: build into a temp file then rename into place ----------
+    # A background task (_maybe_regen_pdf) can call this function for the SAME
+    # incident_id while GET /reports/{id}/download is concurrently streaming the
+    # existing file via Starlette FileResponse.  Writing directly to pdf_path
+    # would truncate/rewrite the file mid-stream, severing the HTTP response and
+    # surfacing as a browser-level "Network Error" (no HTTP status code).
+    #
+    # Solution: SimpleDocTemplate writes to a temp file in _REPORTS_DIR (same
+    # filesystem, so the final rename is guaranteed to be atomic), then
+    # os.replace() atomically swaps it to pdf_path.  On both POSIX and Windows,
+    # os.replace() succeeds even when pdf_path is currently open by a reader
+    # (Python opens files with FILE_SHARE_DELETE on Windows), and the in-flight
+    # FileResponse continues reading the complete old inode until it closes.
+    tmp_fd, tmp_path = tempfile.mkstemp(dir=_REPORTS_DIR, suffix=".pdf")
+    os.close(tmp_fd)  # SimpleDocTemplate opens the path itself; release the fd.
 
     try:
+        doc = SimpleDocTemplate(
+            tmp_path,
+            pagesize=A4,
+            leftMargin=20 * mm,
+            rightMargin=20 * mm,
+            topMargin=15 * mm,
+            bottomMargin=15 * mm,
+            title=f"Incident Report — {incident_id}",
+            author=admin_name,
+            subject="Cyber Sentinel XDR Incident Report",
+        )
+
+        story = []
+
+        # Page 1 — Header
+        story += _build_header(styles, incident_id, generated_at)
+
+        # Section 1 — Incident Summary
+        story += _build_incident_summary(styles, incident_id, alert, endpoint_info)
+
+        # Section 2 — Attack Timeline
+        contributing = (
+            alert.get("contributing_signals")
+            or response_plan.get("contributing_signals")
+            or alert.get("sources")
+            or []
+        )
+        story += _build_attack_timeline(styles, contributing, alert=alert, response_plan=response_plan)
+
+        # Section 2b — MITRE ATT&CK Mapping
+        story += _build_mitre_section(styles, mitre_technique, severity)
+
+        # Section 3 — SHAP Explanation (visual bar chart + detail table)
+        shap_data = (
+            alert.get("shap_explanation")
+            or alert.get("shap")
+            or response_plan.get("shap_explanation")
+            or []
+        )
+        story += _build_shap_section(styles, shap_data)
+
+        # Section 4 — Response Actions
+        story += _build_response_actions(styles, response_plan, execution_results)
+
+        # Section 5 — Final Status
+        story += _build_final_status(styles, execution_results, response_plan)
+
+        # Section 6 — Analyst Certification
+        story += _build_analyst_certification(
+            styles, admin_name, admin_role, generated_at, severity
+        )
+
+        # Footer line
+        story += _build_footer(styles, admin_name, generated_at)
+
         doc.build(story)
+
+        # Atomically replace the final destination.  Any concurrent reader that
+        # already has the old file open continues reading it to completion; any
+        # reader that opens pdf_path after this call sees the fully-written file.
+        os.replace(tmp_path, pdf_path)
+
     except Exception as exc:
+        # Clean up the incomplete temp file so it does not clutter _REPORTS_DIR.
+        try:
+            os.unlink(tmp_path)
+        except OSError:
+            pass
         raise RuntimeError(f"PDF generation failed for incident {incident_id}: {exc}") from exc
 
     return pdf_path

@@ -73,6 +73,8 @@ interface RawTimelineEntry {
   malware?: Record<string, unknown>;
   user?: Record<string, unknown>;
   data?: Record<string, unknown>;
+  /** Short human-readable explanation of this event's role in the attack chain (backend-generated) */
+  reasoning?: string;
   [key: string]: unknown;
 }
 
@@ -80,7 +82,12 @@ interface FusionAlertData {
   threat_score: number;
   severity: string;
   attack_type: string;
-  sources: string[];
+  /** Rarely populated — prefer contributing_models or contributing_signals. */
+  sources?: string[];
+  /** Emitted by FusionResult.to_dict() as the list of model names with score > 0. */
+  contributing_models?: string[];
+  /** Alternative field used by some backend call sites. */
+  contributing_signals?: string[];
   components?: {
     network?: { score: number; weight: number; contribution: number };
     user?: { score: number; weight: number; contribution: number };
@@ -124,8 +131,10 @@ function mapToTimelineEvents(raw: RawTimelineEntry[]): TimelineEvent[] {
         et === "user_anomaly"
       ) {
         eventType = et as TimelineEvent["event_type"];
-      } else if (et.includes("network") || et === "endpoint_log") {
+      } else if (et.includes("network")) {
         eventType = "network_anomaly";
+      } else if (et === "endpoint_log") {
+        eventType = "endpoint_log" as TimelineEvent["event_type"];
       } else if (et.includes("system")) {
         eventType = "system_anomaly";
       } else if (et.includes("malware")) {
@@ -156,6 +165,17 @@ function mapToTimelineEvents(raw: RawTimelineEntry[]): TimelineEvent[] {
       (entry.user as Record<string, unknown>) ??
       {};
 
+    // For endpoint_log entries, ensure network and malware sub-documents are
+    // accessible as data.network / data.malware so buildDescription() can read
+    // suspicious_ports and suspicious process lists.  The fallback chain above
+    // would collapse to entry.network only (losing malware), OR to entry.data
+    // which may itself already contain both — in either case we ensure both are
+    // present here without overwriting data that was already populated correctly.
+    if (eventType === "endpoint_log") {
+      if (data.network === undefined && entry.network) data.network = entry.network;
+      if (data.malware === undefined && entry.malware) data.malware = entry.malware;
+    }
+
     // Carry through top-level fields that may be useful
     if (entry.severity) data.severity = entry.severity;
     if (entry.attack_type) data.attack_type = entry.attack_type;
@@ -183,7 +203,7 @@ function mapToTimelineEvents(raw: RawTimelineEntry[]): TimelineEvent[] {
       (data.score as number | undefined);
     const score = rawScore != null ? (rawScore > 1 ? rawScore / 100 : rawScore) : undefined;
 
-    return { ts, event_type: eventType, data, step: idx, source_label, score };
+    return { ts, event_type: eventType, data, step: idx, source_label, score, reasoning: entry.reasoning as string | undefined };
   });
 }
 
@@ -642,7 +662,7 @@ function NarrativePanel({ narrative, fusionAlert, attackType, severity, hostname
       ? `Threat score: ${Math.round(fusionAlert.threat_score * 100)}%.`
       : "";
     const mitre = mitreTechnique ?? fusionAlert?.mitre_technique ?? (plan as any)?.mitre_technique;
-    const sources = (fusionAlert?.sources ?? []).map(s => s.charAt(0).toUpperCase() + s.slice(1)).join(", ");
+    const sources = (fusionAlert?.sources ?? fusionAlert?.contributing_models ?? fusionAlert?.contributing_signals ?? []).map(s => s.charAt(0).toUpperCase() + s.slice(1)).join(", ");
 
     // Timestamp mention
     if (createdAt) {
@@ -1952,6 +1972,19 @@ export default function AttackReconstructionView({
     setLoading(true);
     setError(null);
 
+    // Reset all investigation workflow state immediately on incidentId change so
+    // a previous incident's terminal state (e.g. CLOSED lifecycle bar) never
+    // leaks into the next incident that opens without a full unmount/remount.
+    setInvestigationStatus("OPEN");
+    setInvestigationStartTime(null);
+    setConfirmChecks({ realThreat: false, scopeDefined: false, impactAssessed: false });
+    setActiveTab("timeline");
+    setPdfError(null);
+    setNotesSaved(false);
+    // Clear notes so stale text from a prior incident doesn't flash before the
+    // case-notes pre-population logic below runs for the new incident.
+    setNotes("");
+
     // Use a relative path so the authAxios baseURL applies — avoids double-URL
     // if REACT_APP_BACKEND_URL happens to differ between authService and this file.
     // If the primary /replay/{id} endpoint returns 404, fall back to
@@ -3090,7 +3123,7 @@ export default function AttackReconstructionView({
               </div>
               <ShapList
                 features={shapFeatures}
-                contributingModels={data?.fusion_alert?.sources ?? []}
+                contributingModels={data?.fusion_alert?.sources ?? data?.fusion_alert?.contributing_models ?? data?.fusion_alert?.contributing_signals ?? []}
               />
 
               <div

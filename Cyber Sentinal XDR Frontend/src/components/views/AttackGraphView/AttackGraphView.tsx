@@ -1,7 +1,8 @@
 // AttackGraphView.tsx — top-level composition for the Attack Graph SOC panel
 // Converted from app.jsx; sidebar/topbar provided by NetworkMonitor.tsx
 
-import React, { useState, useEffect, useCallback, Component, ErrorInfo } from "react";
+import React, { useState, useEffect, useCallback, useRef, Component, ErrorInfo } from "react";
+import toast from "react-hot-toast";
 import DualOrbitLoader from "../../shared/DualOrbitLoader";
 import StatCard from "../../shared/StatCard";
 import GraphControls, { GraphLegend } from "./GraphControls";
@@ -234,14 +235,29 @@ export default function AttackGraphView({ onAlertCountChange, fusionHighThreshol
   }, [liveData, useMock]);
 
   // ── Replay state ──────────────────────────────────────────────────────────
-  const totalSteps = displayData.EDGES.filter((e) => e.malicious).length;
+  // Only count edges that carry a chain number — secondary malicious edges
+  // (malware_alert, user_anomaly, network_anomaly supplemental) have
+  // malicious:true but chain===undefined and never highlight during replay,
+  // so including them inflated totalSteps and created phantom scrubber steps.
+  const totalSteps = displayData.EDGES.filter((e) => e.malicious && e.chain != null).length;
   const [replayStep, setReplayStep] = useState(totalSteps);
   const [paused, setPaused] = useState(true);
   const [replaySpeed, setReplaySpeed] = useState(1);
 
+  // Track the previous totalSteps so we can tell whether the analyst was
+  // passively "following live" (paused, sitting at the latest step) versus
+  // actively reviewing a specific point in the chain (playing, or manually
+  // scrubbed back). A brand-new attack edge arriving mid-review must never
+  // silently hijack their position — only auto-advance when they were
+  // already following the live edge of the chain.
+  const prevTotalStepsRef = useRef(totalSteps);
   useEffect(() => {
-    setReplayStep(totalSteps);
-  }, [totalSteps]);
+    setReplayStep((prevStep) => {
+      const wasFollowingLive = paused && prevStep === prevTotalStepsRef.current;
+      prevTotalStepsRef.current = totalSteps;
+      return wasFollowingLive ? totalSteps : prevStep;
+    });
+  }, [totalSteps, paused]);
 
   // Auto-replay ticker — interval adjusts to replaySpeed
   useEffect(() => {
@@ -321,11 +337,33 @@ export default function AttackGraphView({ onAlertCountChange, fusionHighThreshol
     setPaused(true);
   }, []);
 
-  // Start replay from step 0
+  // Start replay from step 0. Defense-in-depth guard: the button is disabled
+  // whenever totalSteps === 0, but a click can still land here in the same
+  // tick a live update flips totalSteps back to 0 (e.g. after clearGraph()),
+  // so this must never silently no-op — the analyst gets a clear toast
+  // instead of wondering whether the click registered.
   const startReplay = useCallback(() => {
+    if (totalSteps === 0) {
+      toast("No attack chain to replay yet — waiting for a detected attack.", {
+        duration: 3000,
+        position: "bottom-right",
+        icon: "ℹ",
+        style: {
+          background: "var(--bg-card)",
+          color: "var(--text-secondary)",
+          border: "1px solid rgba(71,85,105,0.35)",
+          borderRadius: 10,
+          fontFamily: "'Fira Code', monospace",
+          fontSize: 12,
+          fontWeight: 700,
+          padding: "10px 16px",
+        },
+      });
+      return;
+    }
     setReplayStep(0);
     setPaused(false);
-  }, []);
+  }, [totalSteps]);
 
   // Notify parent of alert count changes
   useEffect(() => {
@@ -333,35 +371,93 @@ export default function AttackGraphView({ onAlertCountChange, fusionHighThreshol
   }, [alertCount, onAlertCountChange]);
 
   // ── ISOLATE FLEET handler ─────────────────────────────────────────────────
+  // Highest-consequence action on this page (network-isolates every endpoint
+  // in the graph at once) — requires an explicit second click within 4s to
+  // confirm, and always reports success/failure back to the analyst rather
+  // than failing silently.
+  const [isolateFleetPending, setIsolateFleetPending] = useState(false);
+  const isolateFleetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (isolateFleetTimerRef.current) clearTimeout(isolateFleetTimerRef.current);
+    };
+  }, []);
+
+  const isolateFleetToast = useCallback((message: string, ok: boolean) => {
+    toast(message, {
+      duration: 4000,
+      position: "bottom-right",
+      icon: ok ? "🔒" : "⚠",
+      style: {
+        background: "var(--bg-card)",
+        color: ok ? "#f97316" : "#ef4444",
+        border: `1px solid ${ok ? "rgba(249,115,22,0.4)" : "rgba(239,68,68,0.4)"}`,
+        borderRadius: 10,
+        fontFamily: "'Fira Code', monospace",
+        fontSize: 12,
+        fontWeight: 700,
+        padding: "10px 16px",
+      },
+    });
+  }, []);
+
   const handleIsolateFleet = useCallback(async () => {
     const endpointNodes = displayData.NODES.filter((n) => n.type === "endpoint");
-    if (endpointNodes.length === 0) return;
+    if (endpointNodes.length === 0) {
+      isolateFleetToast("No endpoints in the graph to isolate.", false);
+      return;
+    }
+
+    // First click arms confirmation; auto-disarms after 4s if not confirmed.
+    if (!isolateFleetPending) {
+      setIsolateFleetPending(true);
+      if (isolateFleetTimerRef.current) clearTimeout(isolateFleetTimerRef.current);
+      isolateFleetTimerRef.current = setTimeout(() => setIsolateFleetPending(false), 4000);
+      return;
+    }
+
+    if (isolateFleetTimerRef.current) clearTimeout(isolateFleetTimerRef.current);
+    setIsolateFleetPending(false);
 
     const token = localStorage.getItem("access_token");
+    let succeeded = 0;
+    let failed = 0;
 
-    try {
-      await Promise.all(
-        endpointNodes.map((ep) =>
-          fetch(`${BACKEND_URL}/endpoint/command`, {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              ...(token ? { Authorization: `Bearer ${token}` } : {}),
-            },
-            body: JSON.stringify({
-              endpoint_id: ep.endpoint_id ?? ep.id.replace("endpoint_", ""),
-              action: "isolate_host",
-              parameters: {},
-            }),
-          })
-        )
-      );
-    } catch (err) {
-      if (process.env.NODE_ENV === 'development') {
-        console.error("[AttackGraph] ISOLATE FLEET failed:", err);
+    const results = await Promise.allSettled(
+      endpointNodes.map((ep) =>
+        fetch(`${BACKEND_URL}/endpoint/command`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+          body: JSON.stringify({
+            endpoint_id: ep.endpoint_id ?? ep.id.replace("endpoint_", ""),
+            action: "isolate_host",
+            parameters: {},
+          }),
+        })
+      )
+    );
+    for (const r of results) {
+      if (r.status === "fulfilled" && r.value.ok) succeeded += 1;
+      else {
+        failed += 1;
+        if (process.env.NODE_ENV === "development" && r.status === "rejected") {
+          console.error("[AttackGraph] ISOLATE FLEET request failed:", r.reason);
+        }
       }
     }
-  }, [displayData.NODES]);
+
+    if (failed === 0) {
+      isolateFleetToast(`Isolate command sent to ${succeeded} endpoint${succeeded !== 1 ? "s" : ""}.`, true);
+    } else if (succeeded === 0) {
+      isolateFleetToast(`Isolate command failed for all ${failed} endpoint${failed !== 1 ? "s" : ""}.`, false);
+    } else {
+      isolateFleetToast(`Isolate command: ${succeeded} succeeded, ${failed} failed.`, false);
+    }
+  }, [displayData.NODES, isolateFleetPending, isolateFleetToast]);
 
   // Build highlightedPath — IDs of nodes involved in chain up to replayStep
   const highlightedPath = React.useMemo<string[]>(() => {
@@ -431,16 +527,41 @@ export default function AttackGraphView({ onAlertCountChange, fusionHighThreshol
         <button
           className={styles.topBarBtn}
           onClick={startReplay}
-          aria-label="Replay attack chain from step 1"
+          disabled={totalSteps === 0}
+          aria-label={
+            totalSteps === 0
+              ? "Replay attack chain (disabled — no attack detected yet)"
+              : "Replay attack chain from step 1"
+          }
+          title={
+            totalSteps === 0
+              ? "No attack chain to replay yet — waiting for a detected attack"
+              : "Replay the detected attack chain from the beginning"
+          }
+          style={totalSteps === 0 ? { opacity: 0.4, cursor: "not-allowed" } : undefined}
         >
           ▶ REPLAY ATTACK
         </button>
         <button
           className={`${styles.topBarBtn} ${styles.topBarBtnDanger}`}
-          aria-label="Isolate entire fleet"
+          aria-label={
+            isolateFleetPending
+              ? "Confirm: network-isolate every endpoint in the graph"
+              : "Isolate entire fleet — requires a second click to confirm"
+          }
+          title={
+            isolateFleetPending
+              ? "Click again to confirm — network-isolates every endpoint shown"
+              : "Network-isolate every endpoint in the graph (requires confirmation)"
+          }
           onClick={handleIsolateFleet}
+          style={
+            isolateFleetPending
+              ? { background: "#dc2626", color: "#fff", animation: "xdr-pulse 1s ease-in-out infinite" }
+              : undefined
+          }
         >
-          ISOLATE FLEET
+          {isolateFleetPending ? "⚠ CONFIRM ISOLATE?" : "ISOLATE FLEET"}
         </button>
       </div>
 

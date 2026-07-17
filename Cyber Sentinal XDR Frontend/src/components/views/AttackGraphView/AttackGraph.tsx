@@ -195,9 +195,6 @@ export default function AttackGraph({ data, onNodeClick, highlightedPath = [], f
   // Whether drag has already been bound for the current ID set
   const dragBoundKeyRef = useRef<string>("");
 
-  // Replay step derived from highlightedPath — how many chain edges to light
-  const replayStep = highlightedPath.length;
-
   // Stable copies for D3 (it mutates x/y/vx/vy in place).
   // Crucially, we pull the current D3-computed positions back out of the live
   // simulation before spreading each node.  Without this, a socket-triggered
@@ -438,32 +435,31 @@ export default function AttackGraph({ data, onNodeClick, highlightedPath = [], f
     return () => clearTimeout(t);
   }, [nodeIdsKey, nodes]);
 
-  // ── Which links are "lit" based on replayStep ─────────────────────────────
-  const litChainKeys = useMemo(() => {
-    const set = new Set<string>();
-    links.forEach((l) => {
-      if (!l.source || !l.target) return;
-      if (l.malicious && l.chain != null && l.chain <= replayStep) {
-        const sId = typeof l.source === "object" ? (l.source as GraphNode).id : l.source as string;
-        const tId = typeof l.target === "object" ? (l.target as GraphNode).id : l.target as string;
-        set.add(`${sId}->${tId}-${l.chain}`);
-      }
-    });
-    return set;
-  }, [links, replayStep]);
+  // ── Lit node/edge sets — built directly from highlightedPath ─────────────
+  // highlightedPath is the pre-computed set of node IDs for malicious chain
+  // edges at the current replay step (maintained by AttackGraphView.tsx).
+  // Using it directly avoids the old highlightedPath.length-as-step-count
+  // proxy, which could over-step by one when each edge introduced 2 new nodes.
+  const litNodeIds = useMemo(
+    () => new Set<string>(highlightedPath),
+    [highlightedPath]
+  );
 
-  // ── Which nodes are involved in lit chain ─────────────────────────────────
-  const litNodeIds = useMemo(() => {
+  // An edge is lit when it is malicious and both its endpoints are in litNodeIds.
+  // This naturally handles all edge types — chain-numbered snapshot/live edges
+  // as well as supplemental malicious edges whose endpoints are already in chain.
+  const litEdgeSet = useMemo(() => {
     const set = new Set<string>();
     links.forEach((l) => {
-      if (!l.source || !l.target) return;
-      if (l.malicious && l.chain != null && l.chain <= replayStep) {
-        set.add(typeof l.source === "object" ? (l.source as GraphNode).id : l.source as string);
-        set.add(typeof l.target === "object" ? (l.target as GraphNode).id : l.target as string);
+      if (!l.malicious || !l.source || !l.target) return;
+      const sId = typeof l.source === "object" ? (l.source as GraphNode).id : l.source as string;
+      const tId = typeof l.target === "object" ? (l.target as GraphNode).id : l.target as string;
+      if (litNodeIds.has(sId) && litNodeIds.has(tId)) {
+        set.add(`${sId}->${tId}`);
       }
     });
     return set;
-  }, [links, replayStep]);
+  }, [links, litNodeIds]);
 
   // ── Mouse handlers ────────────────────────────────────────────────────────
   const handleEnter = useCallback(
@@ -589,8 +585,7 @@ export default function AttackGraph({ data, onNodeClick, highlightedPath = [], f
 
                 const sId = s.id;
                 const tId = (t as GraphNode).id;
-                const chainKey = `${sId}->${tId}-${l.chain}`;
-                const lit = l.malicious && l.chain != null && litChainKeys.has(chainKey);
+                const lit = litEdgeSet.has(`${sId}->${tId}`);
                 const isMal = l.malicious;
                 const isMonitor = l.type === "monitors";
                 const isHovered = hoveredId != null && (hoveredId === sId || hoveredId === tId);

@@ -970,6 +970,28 @@
   box-shadow: 0 0 12px rgba(220, 38, 38, 0.4);
 }
 
+/* ========== Disabled button states ========== */
+/* Native :disabled suppresses mouse events in most browsers, so :hover won't fire,
+   but we add the override rules for the rare browser that allows hover on disabled. */
+.ctlBtn:disabled,
+.ctlBtn:disabled:hover {
+  opacity: 0.38;
+  cursor: not-allowed;
+  background: var(--bg-surface);
+  border-color: var(--border-color);
+  color: var(--text-muted);
+  box-shadow: none;
+  filter: none;
+}
+
+.topBarBtn:disabled,
+.topBarBtn:disabled:hover {
+  opacity: 0.38;
+  cursor: not-allowed;
+  box-shadow: none;
+  filter: none;
+}
+
 /* ========== D3 animations (global because SVG uses style="animation: ...") ========== */
 :global(.ag-pulse-red) {
   animation: ag-pulse-red 1.6s ease-out infinite;
